@@ -1,13 +1,13 @@
 # PROGRESS — WebCash OS
 
-Última atualização: Fase 1 concluída.
+Última atualização: Fase 2 concluída.
 
 ## Status das fases
 
 | Fase | Status | Observações |
 |---|---|---|
 | 1 — Fundação | ✅ Concluída | Schema completo, RBAC, RLS, auditoria, auth/MFA, layout, tema, testes |
-| 2 — Gestão empresarial | ⏳ Pendente | |
+| 2 — Gestão empresarial | ✅ Concluída | Empresas, exclusão protegida, funcionários/convites, roles, dashboard do CEO |
 | 3 — CRM | ⏳ Pendente | |
 | 4 — Financeiro | ⏳ Pendente | |
 | 5 — Gestão avançada | ⏳ Pendente | |
@@ -29,6 +29,27 @@
   imutabilidade, auditoria, MFA do CEO, senha especial), Vitest (datas de cobrança, MRR, status,
   inadimplência, validadores, formatação), E2E Playwright (login, MFA, tema, responsividade).
 
+## Fase 2 — entregue
+- Migrations `20261205001000_companies.sql`, `..1100_members_roles.sql`, `..1200_billing_core_dashboard.sql`:
+  estrutura inicial automática (configurações, 4 formas de pagamento, 4 departamentos, notificação ao CEO),
+  `company_impact_summary`, `delete_company` / `restore_company` / `purge_company` (step-up completo no
+  servidor), convites (`invite_member`, validade de 7 dias), `update_member`, `set_member_status`,
+  `remove_member` (reautenticação), `save_role`/`delete_role` com anti-escalonamento, view
+  `members_overview`, `private.next_billing_date`, `private.monthly_amount`, RPCs do dashboard
+  (`dashboard_overview`, `dashboard_timeseries`, `dashboard_company_cards`) com agregação no banco.
+- Edge Function `invite-employee`: valida permissão no banco, rate limit (30/h), cria a conta no Auth
+  quando necessário e envia o e-mail de convite (link `token_hash`).
+- Frontend: dashboard executivo (KPIs, filtro de período, 6 gráficos com alternância para tabela,
+  cards por empresa), Empresas (listagem com busca/filtro/ordenação/paginação no servidor, criação e
+  edição com logotipo, ativar/desativar, exclusão protegida com impacto + nome + senha especial +
+  TOTP, restauração, exclusão definitiva após o prazo), página da empresa (visão geral, funcionários,
+  configurações de cobrança, formas de pagamento, departamentos, atividade auditada), Funcionários
+  (convite, reenvio, edição, suspensão, remoção) e Roles (matriz módulo × ação).
+- Testes: pgTAP `04_companies_lifecycle`, `05_members_roles`, `06_billing_dashboard`; E2E
+  `02-companies-employees` (CEO cria empresa → estrutura inicial; convite por e-mail → convidado vê só
+  o liberado; acesso negado auditado; suspensão; role personalizada; exclusão protegida e restauração;
+  responsividade).
+
 ## Decisões tomadas
 - **Domínios com `text + CHECK`** em vez de enums (evolução sem migrações destrutivas).
 - **Funcionário = `company_memberships`** (sem tabela `employees`). Convites usam o próprio vínculo
@@ -40,6 +61,16 @@
 - **Cadastro público desativado** (`enable_signup = false`); entrada só por convite ou bootstrap.
 - **Links de e-mail com `token_hash`** consumidos só após clique em "Continuar" (anti-scanner).
 - **Inadimplência por faixas**: 1–2, 3–6, 7–14, 15–30 e mais de 30 dias.
+- **Multa limitada a 2% na interface** (CDC, art. 52); o banco aceita até 20% para contratos B2B
+  ajustados manualmente pelo CEO via SQL, se necessário. Juros de mora informados ao mês, aplicados
+  pro rata dia (implementação na Fase 4).
+- **Roles-modelo globais** (`company_id` nulo) só podem ser editadas pelo CEO e valem para todas as
+  empresas; demais usuários criam roles personalizadas da própria empresa, limitadas às permissões
+  que possuem.
+- **Exclusão de empresa vira `archived` + `deleted_at`**; a restauração devolve como `inactive` para o
+  CEO revisar antes de reativar. A exclusão definitiva anonimiza dados pessoais e preserva o financeiro.
+- **MRR**: assinaturas `active` e `past_due`, normalizadas para o mês médio (semanal × 52/12, diária × 365/12,
+  anual ÷ 12, divididas pelo `interval_count`); trial e pausadas não entram.
 - Logotipos: bucket público somente leitura; escrita só CEO; SVG bloqueado (risco de script).
 
 ## Configurações externas pendentes (produção)

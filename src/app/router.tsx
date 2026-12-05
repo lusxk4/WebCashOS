@@ -11,6 +11,10 @@ import { useAuth } from './auth'
 
 const AccountPage = lazy(() => import('@/modules/account/account-page').then((m) => ({ default: m.AccountPage })))
 const NotificationsPage = lazy(() => import('@/modules/notifications/notifications-page').then((m) => ({ default: m.NotificationsPage })))
+const DashboardPage = lazy(() => import('@/modules/dashboard/dashboard-page').then((m) => ({ default: m.DashboardPage })))
+const CompaniesPage = lazy(() => import('@/modules/companies/companies-page').then((m) => ({ default: m.CompaniesPage })))
+const CompanyDetailPage = lazy(() => import('@/modules/companies/company-detail-page').then((m) => ({ default: m.CompanyDetailPage })))
+const EmployeesPage = lazy(() => import('@/modules/employees/employees-page').then((m) => ({ default: m.EmployeesPage })))
 const HomePage = lazy(() => import('@/modules/home/home-page').then((m) => ({ default: m.HomePage })))
 
 function PageFallback() {
@@ -35,9 +39,7 @@ function page(node: ReactNode, permission?: string, ceoOnly?: boolean) {
 
 function IndexRoute() {
   const { can } = useAuth()
-  // Fase 2 substitui por dashboard executivo quando houver permissão dashboard.view.
-  void can
-  return page(<HomePage />)
+  return can('dashboard.view') ? page(<DashboardPage />) : page(<HomePage />)
 }
 
 export const router = createBrowserRouter([
@@ -53,6 +55,9 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { index: true, element: <IndexRoute /> },
+          { path: 'empresas', element: page(<CompaniesPage />, undefined, true) },
+          { path: 'empresas/:id', element: page(<CompanyDetailPage />, undefined, true) },
+          { path: 'funcionarios', element: page(<EmployeesPage />, 'employees.view') },
           { path: 'conta', element: page(<AccountPage />) },
           { path: 'notificacoes', element: page(<NotificationsPage />, 'notifications.view') },
           { path: '*', element: <Navigate to="/" replace /> },

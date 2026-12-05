@@ -23,6 +23,12 @@ export function formatCurrencyCompact(value: number | string | null | undefined)
   const n = toNumber(value)
   return Math.abs(n) < 10000 ? brl.format(n) : brlCompact.format(n)
 }
+const brlInt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+/** Rótulo curto para eixos de gráficos (sem centavos; compacto a partir de 10 mil). */
+export function formatAxisCurrency(value: number | string | null | undefined): string {
+  const n = toNumber(value)
+  return Math.abs(n) < 10000 ? brlInt.format(n) : brlCompact.format(n)
+}
 export function formatNumber(value: number | string | null | undefined): string {
   return num.format(toNumber(value))
 }

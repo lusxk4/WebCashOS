@@ -2,6 +2,12 @@
 begin;
 select * from no_plan();
 
+-- Linhas pré-existentes (ex.: deixadas pelos testes E2E) não podem afetar as contagens.
+select count(*)::int as base_companies,
+       count(*) filter (where status <> 'purged' and deleted_at is null)::int as base_ctx
+  from public.companies \gset
+select count(*)::int as base_stepup from public.audit_logs where action = 'step_up_failed' \gset
+
 select pg_temp.create_user('ceo@test.dev') as ceo \gset
 select pg_temp.create_user('admin.a@test.dev') as admin_a \gset
 select pg_temp.seed_company('empresa-a', :'admin_a') as a \gset
@@ -21,10 +27,10 @@ select pg_temp.logout();
 -- CEO com MFA (aal2): acesso total
 select pg_temp.login_as(:'ceo', 'aal2');
 select is(private.is_ceo(), true, 'CEO em aal2 é CEO efetivo');
-select is((select count(*)::int from public.companies), 2, 'CEO vê todas as empresas');
+select is((select count(*)::int from public.companies), :base_companies + 2, 'CEO vê todas as empresas');
 select is((select count(*)::int from public.customers), 2, 'CEO vê clientes de todas as empresas');
 select is((public.get_my_context() ->> 'mfa_required')::boolean, false, 'MFA atendido');
-select is(jsonb_array_length(public.get_my_context() -> 'companies'), 2, 'Contexto lista todas as empresas');
+select is(jsonb_array_length(public.get_my_context() -> 'companies'), :base_ctx + 2, 'Contexto lista todas as empresas');
 
 -- Ninguém se autopromove / altera CEOs pela aplicação
 select is(pg_temp.exec_count(format('insert into public.platform_admins (user_id) values (%L)', :'admin_a')), -1, 'CEO não insere platform_admins pela API');
@@ -61,7 +67,7 @@ select is((public.set_confirmation_password('Nova#Senha12345', 'errada') ->> 'er
 select is((public.set_confirmation_password('Nova#Senha12345', 'Senha#Forte12345') ->> 'error'), 'locked', 'Mesmo a senha correta é recusada durante o bloqueio');
 select pg_temp.logout();
 
-select is((select count(*)::int from public.audit_logs where action = 'step_up_failed'), 5, 'Falhas de step-up auditadas (persistem apesar do erro)');
+select is((select count(*)::int from public.audit_logs where action = 'step_up_failed'), :base_stepup + 5, 'Falhas de step-up auditadas (persistem apesar do erro)');
 select ok((select count(*) from public.notifications where type = 'unauthorized_access' and user_id = :'ceo') >= 5, 'CEO notificado das tentativas');
 
 select * from finish();

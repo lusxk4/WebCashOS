@@ -13,7 +13,7 @@
     "test:db": "supabase test db",
     "test:e2e": "node e2e/run.mjs",
     "test:all": "npm run typecheck && npm run test && npm run test:db && npm run test:e2e",
-    "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts"
+    "db:types": "supabase gen types typescript --schema public 2>/dev/null > src/types/database.ts && oxfmt src/types/database.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
@@ -59,6 +59,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.0.1",
+    "oxfmt": "^0.81.0",
     "supabase": "^3.5.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",

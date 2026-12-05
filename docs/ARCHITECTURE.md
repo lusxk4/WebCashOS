@@ -331,8 +331,8 @@ Implementado em `private.monthly_amount()` (SQL) e `src/lib/billing.ts` (TS), am
 
 ### Inadimplência
 Faixas pelos dias em atraso da fatura vencida mais antiga do cliente: `1–2`, `3–6`, `7–14`,
-`15–29`, `30`, `>30` (rótulos "1+", "3+", "7+", "15+", "30", "30+"). Taxa de inadimplência = valor
-vencido ÷ (valor vencido + valor recebido no período).
+`15–30` e `>30` (marcos 1, 3, 7, 15 e 30+ dias pedidos no escopo). Taxa de inadimplência do período =
+saldo ainda em aberto das faturas que venceram no período (até ontem) ÷ valor total dessas faturas.
 
 ---
 
