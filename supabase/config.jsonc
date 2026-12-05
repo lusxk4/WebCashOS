@@ -282,22 +282,27 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Templates em PT-BR. Os links usam token_hash e só são consumidos quando o usuário clica
+      // em "Continuar" na aplicação (evita que scanners de e-mail invalidem o link).
+      "template": {
+        "invite": {
+          "subject": "Convite para o WebCash OS",
+          "content_path": "./supabase/templates/invite.html"
+        },
+        "recovery": {
+          "subject": "Redefinição de senha — WebCash OS",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
 
       // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "Sua senha do WebCash OS foi alterada",
+          "content_path": "./supabase/templates/password_changed_notification.html"
+        }
+      },
     },
 
     "sms": {
