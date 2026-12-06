@@ -29,5 +29,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'supabase/functions/**/*.test.ts'],
     css: false,
+    // Edge Functions importam pacotes com o especificador "npm:" do Deno.
+    alias: { 'npm:fflate@0.8.2': 'fflate', 'npm:pdf-lib@1.17.1': 'pdf-lib' },
   },
 })

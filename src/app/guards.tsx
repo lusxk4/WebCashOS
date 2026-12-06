@@ -38,11 +38,13 @@ export function AccessDenied({ resource }: { resource: string }) {
 }
 
 /** Guard de rota por permissão (conveniência de interface). */
-export function RequirePermission({ permission, ceoOnly, children }: { permission?: string; ceoOnly?: boolean; children: ReactNode }) {
+/** `permission` aceita uma lista: basta ter qualquer uma delas (em alguma empresa). */
+export function RequirePermission({ permission, ceoOnly, children }: { permission?: string | string[]; ceoOnly?: boolean; children: ReactNode }) {
   const { context, can } = useAuth()
   const location = useLocation()
   if (!context) return null
-  const allowed = context.is_ceo || (!ceoOnly && (!permission || can(permission)))
+  const perms = permission === undefined ? [] : Array.isArray(permission) ? permission : [permission]
+  const allowed = context.is_ceo || (!ceoOnly && (perms.length === 0 || perms.some((p) => can(p))))
   if (!allowed) return <AccessDenied resource={location.pathname} />
   return <>{children}</>
 }

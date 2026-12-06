@@ -1920,6 +1920,7 @@ export type Database = {
       };
       archive_customer: { Args: { p_customer_id: string }; Returns: undefined };
       can_invite_member: { Args: { p_company_id: string; p_role_id: string }; Returns: Json };
+      can_view_integrations: { Args: Record<PropertyKey, never>; Returns: boolean };
       cancel_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
       cancel_subscription: {
         Args: { p_cancel_open_invoices?: boolean; p_reason: string; p_subscription_id: string };
@@ -2046,6 +2047,14 @@ export type Database = {
         Returns: Json;
       };
       invoice_late_charges: { Args: { p_invoice_id: string; p_on?: string }; Returns: Json };
+      lgpd_anonymize_customer: {
+        Args: { p_confirm_name?: string; p_customer_id: string; p_request_id?: string };
+        Returns: Json;
+      };
+      lgpd_export_customer: {
+        Args: { p_customer_id: string; p_request_id?: string };
+        Returns: Json;
+      };
       pause_subscription: {
         Args: { p_reason?: string; p_subscription_id: string };
         Returns: undefined;
@@ -2074,10 +2083,28 @@ export type Database = {
         Args: { p_company_id?: string; p_resource: string };
         Returns: undefined;
       };
+      report_catalog: { Args: Record<PropertyKey, never>; Returns: Json };
+      report_data: {
+        Args: {
+          p_company_id?: string;
+          p_export?: boolean;
+          p_filters?: Json;
+          p_format?: string;
+          p_from?: string;
+          p_report: string;
+          p_to?: string;
+        };
+        Returns: Json;
+      };
+      reprocess_webhook_event: { Args: { p_event_id: string }; Returns: Json };
       restore_company: { Args: { p_company_id: string }; Returns: Json };
       restore_customer: { Args: { p_customer_id: string }; Returns: undefined };
       resume_subscription: { Args: { p_subscription_id: string }; Returns: undefined };
       run_billing_for_company: { Args: { p_company_id: string }; Returns: Json };
+      save_integration: {
+        Args: { p_company_id: string; p_config?: Json; p_enabled: boolean; p_provider: string };
+        Returns: string;
+      };
       save_role: {
         Args: {
           p_company_id: string;
@@ -2095,6 +2122,15 @@ export type Database = {
       set_member_status: {
         Args: { p_membership_id: string; p_status: string };
         Returns: undefined;
+      };
+      system_jobs_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          finished_at: string;
+          job: string;
+          last_run_date: string;
+          result: Json;
+        }[];
       };
       touch_last_access: { Args: Record<PropertyKey, never>; Returns: undefined };
       update_member: {
@@ -2119,6 +2155,10 @@ export type Database = {
           p_subscription_id: string;
         };
         Returns: undefined;
+      };
+      update_system_setting: {
+        Args: { p_confirmation_password?: string; p_key: string; p_value: Json };
+        Returns: Json;
       };
     };
     Enums: {

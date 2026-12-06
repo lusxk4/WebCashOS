@@ -1,6 +1,6 @@
 # PROGRESS — WebCash OS
 
-Última atualização: Fase 4 concluída. Próximo passo: Fase 5 (relatórios, auditoria, integrações, configurações, LGPD).
+Última atualização: Fase 5 concluída. Próximo passo: Fase 6 (revisão de segurança, cabeçalhos, README e validação final).
 
 ## Status das fases
 
@@ -10,7 +10,7 @@
 | 2 — Gestão empresarial | ✅ Concluída | Empresas, exclusão protegida, funcionários/convites, roles, dashboard do CEO |
 | 3 — CRM | ✅ Concluída | Clientes, linha do tempo, notas/interações, produtos e planos |
 | 4 — Financeiro | ✅ Concluída | Assinaturas, faturas, pagamentos/estornos, livro-razão, cobrança diária, inadimplência, webhooks |
-| 5 — Gestão avançada | ⏳ Pendente | |
+| 5 — Gestão avançada | ✅ Concluída | Relatórios + exportação no servidor, notificações, auditoria, integrações, configurações, LGPD, retenção |
 | 6 — Segurança e validação final | ⏳ Pendente | |
 
 ## Fase 1 — entregue
@@ -101,6 +101,50 @@
   isolamento, gateway, rotina diária); Vitest dos adaptadores de gateway (16) e da prévia de cobrança;
   E2E `04-finance` (6 cenários).
 
+## Fase 5 — entregue
+- Migration `20261205001500_reports.sql`:
+  - Escopo por permissão (`private.report_scope`): CEO vê tudo; demais, só as empresas onde têm
+    **todas** as permissões do relatório. Pedido para empresa sem permissão → 42501.
+  - Relatórios analíticos (formato único: resumo com comparação ao período anterior de mesmo tamanho,
+    colunas tipadas, linhas e totais): faturamento por empresa e consolidado, crescimento mensal,
+    receita recorrente (MRR/ARR/churn), recebidos e pendentes, inadimplência (posição atual),
+    clientes (ativos/novos/cancelados), desempenho comercial (por responsável) e por funcionário.
+  - Listas exportáveis: clientes (documento mascarado), assinaturas, faturas, inadimplência e auditoria.
+  - `public.report_catalog()` e `public.report_data(...)`: valida período (≤ 10 anos), formato e
+    permissão; exportação exige a permissão de exportar do módulo (`reports.export`,
+    `customers.export`, ...), tem limite de 30 exportações / 10 min por usuário e 10.000 linhas, e é
+    auditada (`report_exported`, com relatório, formato, filtros e nº de linhas).
+- Edge Function `export-report`: gera **CSV** (`;`, BOM UTF-8, proteção contra injeção de fórmula),
+  **Excel** (OOXML com formatos de moeda/data/percentual, abas Dados e Resumo, filtro e painel
+  congelado) e **PDF** (pdf-lib; KPIs, tabela paginada com cabeçalho repetido e totais) a partir de
+  `report_data` executada com o JWT do usuário (RLS e permissões valem). Edge Function
+  `integration-status`: informa apenas se cada secret existe.
+- Migration `20261205001600_admin_lgpd.sql`:
+  - Notificações: novo cliente e alteração de configurações da empresa; tipos podem ser desligados
+    globalmente pelo CEO (acesso não autorizado, exclusão de empresa, LGPD e sistema são obrigatórios).
+  - `update_system_setting`: organização (dados e logotipo da WebCash), políticas de segurança,
+    retenção e notificações. Segurança e retenção exigem MFA recente + senha especial e são auditadas
+    como `critical_setting_changed`.
+  - Integrações: gravação só por `save_integration` (config aceita apenas ambiente e observações);
+    desativar um gateway numa empresa **retém** as confirmações (`ignored/integration_disabled`),
+    que podem ser reprocessadas (`reprocess_webhook_event`) — nada é perdido.
+  - LGPD: ciclo das solicitações protegido por trigger (encerradas são imutáveis, recusa exige motivo,
+    exclusão só conclui com anonimização); `lgpd_export_customer` (JSON completo, auditado) e
+    `lgpd_anonymize_customer` (nome conferido + autenticação recente; remove PII do cadastro, da
+    timeline, das notas das faturas, das notificações e da auditoria; preserva faturas e pagamentos;
+    conclui a solicitação vinculada).
+  - Retenção: `private.run_retention` (auditoria, webhooks, notificações, rate limits, job_runs) no
+    pg_cron `webcash-retention`; `system_jobs_status` para o CEO.
+- Frontend: Relatórios (seletor por permissão, período, KPIs com variação, gráfico com alternância
+  para tabela, tabela ordenável com totais, exportação), Auditoria (filtros, busca por usuário, detalhe
+  antes/depois, exportação), Integrações (status por secret, URL do webhook, ambiente, ativar/desativar
+  por empresa ou global, eventos recebidos com reprocessamento, canais E-mail/WhatsApp "Não
+  configurado"), Configurações (Empresa, WebCash, Segurança, Retenção + rotinas, Notificações, LGPD) e
+  botão Exportar em Clientes, Assinaturas, Faturas e Inadimplência — oculto sem a permissão.
+- Testes: pgTAP `09_reports_admin_lgpd` (total 466 asserções na suíte), Vitest dos geradores de
+  exportação (9), E2E `05-admin` (8 cenários: exportações e bloqueios no servidor, escopo das
+  notificações em tempo real, auditoria, integrações, configurações com senha especial, LGPD, celular).
+
 ## Decisões tomadas
 - **Domínios com `text + CHECK`** em vez de enums (evolução sem migrações destrutivas).
 - **Funcionário = `company_memberships`** (sem tabela `employees`). Convites usam o próprio vínculo
@@ -143,6 +187,16 @@
   dados pessoais do pagador. Excedente pago via gateway é registrado como encargo.
 - **Timeline imutável**: só notas e interações podem ser inseridas pela API, sempre em nome do próprio
   usuário; eventos de sistema vêm de triggers.
+- **Relatórios financeiros exigem `reports.view` + `finance.view`** (o Comercial não vê faturamento);
+  clientes/comercial exigem `customers.view`; por funcionário exige `employees.view`.
+- **Exportação gerada no servidor** a partir da mesma RPC da tela (o que se exporta é exatamente o que
+  o usuário pode ver); o botão some sem a permissão, e o servidor valida de novo.
+- **Excel gerado manualmente (OOXML + fflate)** em vez de bibliotecas pesadas, para caber na Edge
+  Function e manter números como números (moeda, datas e percentuais formatados).
+- **Exclusão LGPD = anonimização** (dados financeiros têm guarda legal); o cadastro fica "Arquivado"
+  com o nome "Titular anonimizado" e a dívida continua visível na inadimplência.
+- **E-mail e WhatsApp não implementados**: aparecem como "Não configurado" e não podem ser ativados
+  (constraint no banco). As notificações funcionam na central interna em tempo real.
 - Logotipos: bucket público somente leitura; escrita só CEO; SVG bloqueado (risco de script).
 
 ## Configurações externas pendentes (produção)
@@ -158,4 +212,14 @@
       `EFI_WEBHOOK_TOKEN=...`; cadastrar no painel do provedor a URL
       `https://<projeto>.supabase.co/functions/v1/payment-webhook/<asaas|stripe|mercadopago|efi>`
       (Efí: acrescentar `?hmac=<EFI_WEBHOOK_TOKEN>&ignorar=`). Deploy: `supabase functions deploy payment-webhook --no-verify-jwt`.
-- [ ] Confirmar que a extensão pg_cron está ativa no projeto (o job `webcash-daily-billing` é criado pela migration).
+- [ ] Confirmar que a extensão pg_cron está ativa no projeto (os jobs `webcash-daily-billing` e
+      `webcash-retention` são criados pelas migrations; a tela Configurações → Retenção mostra a última execução).
+- [ ] Deploy das demais Edge Functions: `supabase functions deploy export-report integration-status`
+      (com verificação de JWT, padrão).
+
+## Não implementado nesta versão (explícito)
+- **Envio de notificações por e-mail e WhatsApp**: falta integrar um provedor. Secrets previstos:
+  `EMAIL_PROVIDER_API_KEY` + `EMAIL_FROM` e `WHATSAPP_ACCESS_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID`. A
+  interface mostra os canais como "Não configurado" e o banco impede ativá-los.
+- **Emissão de cobranças nos gateways** (criar boleto/Pix/cartão no provedor): apenas a recepção de
+  confirmações por webhook está implementada; a emissão exige credenciais reais de cada provedor.

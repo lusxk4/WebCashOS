@@ -13,7 +13,8 @@ export function useVisibleNav(): NavItem[] {
     if (!IMPLEMENTED_ROUTES.has(item.to)) return false
     if (context.is_ceo) return true
     if (item.ceoOnly) return false
-    return item.permission ? can(item.permission) : true
+    if (!item.permission) return true
+    return (Array.isArray(item.permission) ? item.permission : [item.permission]).some((p) => can(p))
   })
 }
 

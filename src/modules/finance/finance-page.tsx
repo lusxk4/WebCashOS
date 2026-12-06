@@ -7,6 +7,7 @@ import { useCompanyScope } from '@/app/company-scope'
 import { DataTable, FilterSelect, SearchInput, TableToolbar, useTableState, type Column } from '@/components/shared/data-table'
 import { FormField } from '@/components/shared/form-field'
 import { PageHeader } from '@/components/shared/page-header'
+import { ExportMenu } from '@/components/shared/export-menu'
 import { PeriodFilter, defaultPeriod, type PeriodValue } from '@/components/shared/period-filter'
 import { StatCard } from '@/components/shared/stat-card'
 import { EmptyState } from '@/components/shared/states'
@@ -149,6 +150,9 @@ function InvoicesTable({ onOpen, onNew }: { onOpen: (id: string) => void; onNew?
       <TableToolbar>
         <SearchInput value={table.search} onChange={table.setSearch} placeholder="Buscar por cliente, descrição ou nº" className="sm:w-80" />
         <FilterSelect value={status} onChange={(v) => { setStatus(v); table.setPage(0) }} options={statusOptions(INVOICE_STATUS)} placeholder="Status" />
+        <div className="sm:ml-auto">
+          <ExportMenu permission="finance.export" params={{ report: 'list_invoices', companyId, filters: { status, search: table.debouncedSearch } }} />
+        </div>
       </TableToolbar>
       <DataTable
         columns={columns}

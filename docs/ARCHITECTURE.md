@@ -391,8 +391,11 @@ sequenceDiagram
 - Campos sensíveis são removidos/mascarados (`password_hash`, tokens; documento mascarado).
 - `audit_logs` é append-only (trigger bloqueia UPDATE/DELETE para todos). Leitura: CEO (tudo) e
   quem tem `audit.view` na empresa (somente registros daquela empresa).
-- Retenção configurável (`system_settings.retention.audit_days`, padrão 1825 dias) aplicada por job
-  interno. Na anonimização LGPD, os dados pessoais do titular também são redigidos nos registros de
+- Retenção configurável (`system_settings.retention.audit_days`, padrão 1825 dias, mínimo 365) aplicada
+  pelo job `webcash-retention` (único caminho que apaga auditoria, via GUC de manutenção; a limpeza é
+  ela própria auditada como `retention_purge`).
+- Tela Auditoria: filtros por período (dia em America/Sao_Paulo), registro, ação e e-mail do usuário;
+  detalhe com antes/depois. Exportação pela lista `list_audit` (`audit.export`). Na anonimização LGPD, os dados pessoais do titular também são redigidos nos registros de
   auditoria daquele registro.
 
 ---
@@ -405,7 +408,40 @@ sequenceDiagram
 - `rpc lgpd_anonymize_customer` (`lgpd.approve` + autenticação recente): substitui nome, e-mail,
   telefone, documento e observações; mantém faturas/pagamentos (obrigação legal) vinculados ao
   registro anonimizado.
-- Minimização: cliente não tem login; documento armazenado só com dígitos e mascarado em logs.
+- Minimização: cliente não tem login; documento armazenado só com dígitos e mascarado em logs e
+  exportações (`***.982.247-**`).
+- A anonimização dispara `customers_zz_lgpd_redact`, que redige os dados pessoais em `audit_logs`,
+  `notifications`, `customer_events` e nas observações das faturas daquele titular.
+- Ciclo protegido por trigger (`dsr_guard`); nova solicitação gera notificação obrigatória
+  (`lgpd_request`) para quem tem `lgpd.view` na empresa. Tela: Configurações → LGPD.
+
+---
+
+## 10.1 Relatórios e exportação
+
+```mermaid
+sequenceDiagram
+    participant UI as Navegador
+    participant EF as Edge Function export-report
+    participant DB as Postgres (JWT do usuário)
+    UI->>EF: POST {report, format, from, to, company_id, filters} + Bearer
+    EF->>DB: rpc report_data(..., p_export=true)
+    DB->>DB: permissões (view + export), escopo de empresas, rate limit, auditoria
+    DB-->>EF: {summary, columns, rows, totals}
+    EF->>EF: CSV | XLSX | PDF
+    EF-->>UI: arquivo (Content-Disposition)
+```
+
+- A tela usa a mesma RPC (`p_export=false`, até 2.000 linhas), então a exportação contém exatamente o
+  que o usuário vê. Erros mapeados: 401 (sessão), 403 (permissão/escopo), 429 (limite), 400 (entrada inválida).
+- Período anterior para comparação: mesmo número de dias imediatamente antes.
+
+## 10.2 Configurações e integrações
+
+- `system_settings` só muda por `update_system_setting` (CEO). Chaves: `organization`, `security`,
+  `retention` (estas duas com step-up completo), `notifications` (`disabled_types`).
+- `integrations`: uma linha por provedor global (`company_id` nulo) ou por empresa; `enabled = false`
+  retém confirmações do gateway (reprocessáveis). Canais de e-mail/WhatsApp não podem ser ativados.
 
 ---
 
@@ -435,7 +471,7 @@ src/
 | Job | Horário (America/Sao_Paulo) | Função |
 |---|---|---|
 | `webcash-daily-billing` | 03:05 diariamente | `private.run_daily_billing()` — gera faturas, vencidos, inadimplência, lembretes |
-| `webcash-retention` | 04:10 diariamente | `private.run_retention()` — retenção de auditoria, rate limits antigos |
+| `webcash-retention` | 04:10 diariamente | `private.run_retention()` — apaga auditoria, webhooks e notificações além do prazo, rate limits e execuções antigas |
 
 pg_cron usa UTC; os horários são convertidos (03:05 BRT = 06:05 UTC; o Brasil não tem horário de verão
 desde 2019). Todas as funções calculam "hoje" com `private.today_sp()`, então o horário exato do job

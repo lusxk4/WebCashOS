@@ -10,6 +10,15 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   company_restored: 'Empresa restaurada',
   confirmation_password_set: 'Senha especial definida',
   confirmation_password_changed: 'Senha especial alterada',
+  billing_run: 'Geração de cobranças',
+  payment_refunded: 'Estorno de pagamento',
+  refund_step_up_failed: 'Estorno sem reautenticação',
+  report_exported: 'Exportação de relatório',
+  critical_setting_changed: 'Configuração crítica alterada',
+  webhook_reprocessed: 'Webhook reprocessado',
+  lgpd_exported: 'Exportação de dados (LGPD)',
+  lgpd_anonymized: 'Anonimização (LGPD)',
+  retention_purge: 'Expurgo por retenção',
 }
 
 export const AUDIT_TABLE_LABELS: Record<string, string> = {
@@ -33,6 +42,9 @@ export const AUDIT_TABLE_LABELS: Record<string, string> = {
   data_subject_requests: 'Solicitação LGPD',
   profiles: 'Perfil',
   security: 'Segurança',
+  reports: 'Relatório',
+  webhook_events: 'Evento de webhook',
+  audit_logs: 'Auditoria',
 }
 
 export const AUDIT_FIELD_LABELS: Record<string, string> = {

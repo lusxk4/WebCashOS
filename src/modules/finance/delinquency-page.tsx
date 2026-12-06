@@ -7,6 +7,7 @@ import { useCompanyScope } from '@/app/company-scope'
 import { ChartCard, ChartTooltipBox, STATUS_COLORS, axisProps, gridProps } from '@/components/charts/chart-kit'
 import { DataTable, FilterSelect, SearchInput, TableToolbar, type Column } from '@/components/shared/data-table'
 import { PageHeader } from '@/components/shared/page-header'
+import { ExportMenu } from '@/components/shared/export-menu'
 import { StatCard } from '@/components/shared/stat-card'
 import { EmptyState } from '@/components/shared/states'
 import { Badge } from '@/components/ui/badge'
@@ -67,6 +68,7 @@ export function DelinquencyPage() {
       <PageHeader
         title="Inadimplência"
         description={`${currentCompany ? currentCompany.name : 'Todas as empresas acessíveis'} · faixas pelo atraso da fatura vencida mais antiga de cada cliente.`}
+        actions={<ExportMenu permission="delinquency.export" params={{ report: 'list_delinquency', companyId }} />}
       />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatCard label="Total em atraso" icon={<AlertTriangle />} tone="danger" loading={query.isLoading} value={formatCurrency(total)} />

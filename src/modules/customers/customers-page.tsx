@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { useAuth } from '@/app/auth'
 import { useCompanyScope } from '@/app/company-scope'
 import { PageHeader } from '@/components/shared/page-header'
+import { ExportMenu } from '@/components/shared/export-menu'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { DataTable, FilterSelect, SearchInput, TableToolbar, useTableState, type Column } from '@/components/shared/data-table'
 import { EmptyState } from '@/components/shared/states'
@@ -126,7 +127,10 @@ function CustomersTable() {
             <Switch id="archived" checked={archived} onCheckedChange={(v) => { setArchived(v); table.setPage(0) }} />
             <Label htmlFor="archived" className="text-sm font-normal text-muted-foreground">Arquivados</Label>
           </div>
-          {canCreate && <Button className="sm:ml-auto" onClick={() => { setEditing(null); setFormOpen(true) }}><Plus /> Novo cliente</Button>}
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
+            {!archived && <ExportMenu permission="customers.export" params={{ report: 'list_customers', companyId, filters: { status, search: table.debouncedSearch } }} />}
+            {canCreate && <Button onClick={() => { setEditing(null); setFormOpen(true) }}><Plus /> Novo cliente</Button>}
+          </div>
         </TableToolbar>
         <DataTable
           columns={columns}

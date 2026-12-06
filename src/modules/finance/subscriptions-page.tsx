@@ -4,6 +4,7 @@ import { Ban, Eye, MoreHorizontal, Pause, Pencil, Play, Plus, Repeat } from 'luc
 import { useAuth } from '@/app/auth'
 import { useCompanyScope } from '@/app/company-scope'
 import { DataTable, FilterSelect, SearchInput, TableToolbar, useTableState, type Column } from '@/components/shared/data-table'
+import { ExportMenu } from '@/components/shared/export-menu'
 import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/states'
 import { StatusBadge, SUBSCRIPTION_STATUS, statusOptions } from '@/components/shared/status-badge'
@@ -109,7 +110,10 @@ export function SubscriptionsTable({ customerId, defaultCompanyId, allowCreate =
         <TableToolbar>
           {!customerId && <SearchInput value={table.search} onChange={table.setSearch} placeholder="Buscar por cliente ou plano" className="sm:w-72" />}
           <FilterSelect value={status} onChange={(v) => { setStatus(v); table.setPage(0) }} options={statusOptions(SUBSCRIPTION_STATUS)} placeholder="Status" />
-          {canCreate && <Button className="sm:ml-auto" onClick={() => setCreating(true)}><Plus /> Nova assinatura</Button>}
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
+            {!customerId && <ExportMenu permission="subscriptions.export" params={{ report: 'list_subscriptions', companyId, filters: { status, search: table.debouncedSearch } }} />}
+            {canCreate && <Button onClick={() => setCreating(true)}><Plus /> Nova assinatura</Button>}
+          </div>
         </TableToolbar>
         <DataTable
           columns={columns}

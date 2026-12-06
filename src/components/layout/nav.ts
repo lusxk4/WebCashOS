@@ -7,8 +7,8 @@ export interface NavItem {
   to: string
   label: string
   icon: LucideIcon
-  /** Permissão exigida (em alguma empresa). */
-  permission?: string
+  /** Permissão exigida (em alguma empresa). Lista = qualquer uma delas. */
+  permission?: string | string[]
   /** Exclusivo do CEO. */
   ceoOnly?: boolean
   /** Visível para o CEO OU para quem tem a permissão. */
@@ -28,11 +28,11 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/notificacoes', label: 'Notificações', icon: Bell, permission: 'notifications.view', section: 'manage' },
   { to: '/auditoria', label: 'Auditoria', icon: ScrollText, permission: 'audit.view', section: 'system' },
   { to: '/integracoes', label: 'Integrações', icon: Plug, permission: 'integrations.view', section: 'system' },
-  { to: '/configuracoes', label: 'Configurações', icon: Settings, permission: 'settings.view', section: 'system' },
+  { to: '/configuracoes', label: 'Configurações', icon: Settings, permission: ['settings.view', 'lgpd.view'], section: 'system' },
 ]
 
 /** Rotas efetivamente implementadas — itens fora desta lista não aparecem no menu. */
-export const IMPLEMENTED_ROUTES = new Set<string>(['/', '/empresas', '/clientes', '/assinaturas', '/financeiro', '/inadimplencia', '/funcionarios', '/notificacoes'])
+export const IMPLEMENTED_ROUTES = new Set<string>(['/', '/empresas', '/clientes', '/assinaturas', '/financeiro', '/inadimplencia', '/funcionarios', '/relatorios', '/notificacoes', '/auditoria', '/integracoes', '/configuracoes'])
 
 export const SECTION_LABELS: Record<NavItem['section'], string> = {
   main: 'Operação',

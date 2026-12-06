@@ -39,9 +39,9 @@ select pg_temp.create_user('sales.a@test.dev') as sales_a \gset
 select private.bootstrap_ceo('ceo@test.dev');
 -- Baselines (o banco local pode conter dados de outras execuções, ex.: E2E)
 select pg_temp.login_as(:'ceo', 'aal2');
-select (public.dashboard_overview('2026-01-01', '2026-01-31') ->> 'customers_total')::int as base_customers,
-       (public.dashboard_overview('2026-01-01', '2026-01-31') ->> 'mrr')::numeric as base_mrr,
-       (public.dashboard_overview(date_trunc('month', private.today_sp())::date, private.today_sp()) ->> 'received_period')::numeric as base_received \gset
+select coalesce((public.dashboard_overview('2026-01-01', '2026-01-31') ->> 'customers_total')::int, 0) as base_customers,
+       coalesce((public.dashboard_overview('2026-01-01', '2026-01-31') ->> 'mrr')::numeric, 0) as base_mrr,
+       coalesce((public.dashboard_overview(date_trunc('month', private.today_sp())::date, private.today_sp()) ->> 'received_period')::numeric, 0) as base_received \gset
 select pg_temp.logout();
 select pg_temp.seed_company('empresa-a', :'admin_a') as a \gset
 select pg_temp.seed_company('empresa-b', :'admin_b') as b \gset

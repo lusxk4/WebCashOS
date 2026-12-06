@@ -20,6 +20,10 @@ const CustomerDetailPage = lazy(() => import('@/modules/customers/customer-detai
 const SubscriptionsPage = lazy(() => import('@/modules/finance/subscriptions-page').then((m) => ({ default: m.SubscriptionsPage })))
 const FinancePage = lazy(() => import('@/modules/finance/finance-page').then((m) => ({ default: m.FinancePage })))
 const DelinquencyPage = lazy(() => import('@/modules/finance/delinquency-page').then((m) => ({ default: m.DelinquencyPage })))
+const ReportsPage = lazy(() => import('@/modules/reports/reports-page').then((m) => ({ default: m.ReportsPage })))
+const AuditPage = lazy(() => import('@/modules/audit/audit-page').then((m) => ({ default: m.AuditPage })))
+const IntegrationsPage = lazy(() => import('@/modules/integrations/integrations-page').then((m) => ({ default: m.IntegrationsPage })))
+const SettingsPage = lazy(() => import('@/modules/settings/settings-page').then((m) => ({ default: m.SettingsPage })))
 const HomePage = lazy(() => import('@/modules/home/home-page').then((m) => ({ default: m.HomePage })))
 
 function PageFallback() {
@@ -34,7 +38,7 @@ function PageFallback() {
   )
 }
 
-function page(node: ReactNode, permission?: string, ceoOnly?: boolean) {
+function page(node: ReactNode, permission?: string | string[], ceoOnly?: boolean) {
   return (
     <Suspense fallback={<PageFallback />}>
       {permission || ceoOnly ? <RequirePermission permission={permission} ceoOnly={ceoOnly}>{node}</RequirePermission> : node}
@@ -68,6 +72,10 @@ export const router = createBrowserRouter([
           { path: 'financeiro', element: page(<FinancePage />, 'finance.view') },
           { path: 'inadimplencia', element: page(<DelinquencyPage />, 'delinquency.view') },
           { path: 'funcionarios', element: page(<EmployeesPage />, 'employees.view') },
+          { path: 'relatorios', element: page(<ReportsPage />, 'reports.view') },
+          { path: 'auditoria', element: page(<AuditPage />, 'audit.view') },
+          { path: 'integracoes', element: page(<IntegrationsPage />, 'integrations.view') },
+          { path: 'configuracoes', element: page(<SettingsPage />, ['settings.view', 'lgpd.view']) },
           { path: 'conta', element: page(<AccountPage />) },
           { path: 'notificacoes', element: page(<NotificationsPage />, 'notifications.view') },
           { path: '*', element: <Navigate to="/" replace /> },
