@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Archive, ArchiveRestore, Eye, MoreHorizontal, Pencil, Plus, UserSquare2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Eye, Link2, MoreHorizontal, Pencil, Plus, UserSquare2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/app/auth'
 import { useCompanyScope } from '@/app/company-scope'
@@ -20,6 +20,9 @@ import { supabase } from '@/lib/supabase'
 import { getErrorMessage } from '@/lib/errors'
 import { formatDate, formatDocument, formatPhone } from '@/lib/format'
 import { ProductsPanel } from '@/modules/products/products-panel'
+import { CreateSystemAccountDialog } from '@/modules/systems/account-dialogs'
+import { ACCOUNT_STATUS, useConnectedSystems, useExternalAccountsFor } from '@/modules/systems/api'
+import { Badge } from '@/components/ui/badge'
 import { CustomerFormDialog, useCompanyProducts } from './customer-form-dialog'
 import { useCustomerArchive, useCustomers, type Customer, type CustomerRow } from './api'
 
@@ -61,6 +64,11 @@ function CustomersTable() {
   const [editing, setEditing] = useState<Customer | null>(null)
   const [archiving, setArchiving] = useState<CustomerRow | null>(null)
   const archive = useCustomerArchive()
+  const [accountOpen, setAccountOpen] = useState(false)
+  const systems = useConnectedSystems(companyId)
+  const hasSystems = (systems.data ?? []).some((sys) => sys.status !== 'disabled' && can('customers.create', sys.company_id))
+  const accounts = useExternalAccountsFor((query.data?.rows ?? []).map((r) => r.id!).filter(Boolean))
+  const systemName = (id: string) => systems.data?.find((sys) => sys.id === id)?.name ?? 'Sistema'
   const canCreate = companyId ? can('customers.create', companyId) : can('customers.create')
   const showCompany = !companyId && (context?.is_ceo || (context?.companies.length ?? 0) > 1)
 
@@ -84,6 +92,20 @@ function CustomersTable() {
     ...(showCompany ? [{ key: 'company', header: 'Empresa', sortKey: 'company_name', cell: (c: CustomerRow) => c.company_name, headClassName: 'hidden md:table-cell', className: 'hidden md:table-cell' }] : []),
     { key: 'document', header: 'CPF/CNPJ', cell: (c) => <span className="tabular">{c.document ? formatDocument(c.document) : '—'}</span>, headClassName: 'hidden lg:table-cell', className: 'hidden lg:table-cell' },
     { key: 'status', header: 'Status', sortKey: 'status', cell: (c) => <StatusBadge map={CUSTOMER_STATUS} status={c.status} /> },
+    ...((systems.data?.length ?? 0) > 0 ? [{
+      key: 'system', header: 'Conta no sistema', headClassName: 'hidden md:table-cell', className: 'hidden md:table-cell',
+      cell: (c: CustomerRow) => {
+        const a = accounts.data?.get(c.id!)
+        if (!a) return <span className="text-muted-foreground">—</span>
+        const st = ACCOUNT_STATUS[a.status] ?? { label: a.status, variant: 'outline' as const }
+        return (
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-xs"><Link2 className="size-3 text-muted-foreground" />{systemName(a.system_id)} <Badge variant={st.variant}>{st.label}</Badge></p>
+            <p className="truncate text-xs text-muted-foreground">{[a.plan_name ?? a.plan_code, a.courtesy ? 'cortesia' : null, a.next_due_date ? `vence ${formatDate(a.next_due_date)}` : null].filter(Boolean).join(' · ')}</p>
+          </div>
+        )
+      },
+    }] : []),
     { key: 'product', header: 'Produto', sortKey: 'product_name', cell: (c) => c.product_name ?? <span className="text-muted-foreground">—</span>, headClassName: 'hidden xl:table-cell', className: 'hidden xl:table-cell' },
     { key: 'owner', header: 'Responsável', sortKey: 'sales_owner_name', cell: (c) => c.sales_owner_name ?? <span className="text-muted-foreground">—</span>, headClassName: 'hidden xl:table-cell', className: 'hidden xl:table-cell' },
     { key: 'created', header: 'Cadastro', sortKey: 'created_at', cell: (c) => <span className="tabular">{formatDate(c.created_at)}</span>, headClassName: 'hidden sm:table-cell', className: 'hidden sm:table-cell' },
@@ -129,6 +151,7 @@ function CustomersTable() {
           </div>
           <div className="flex flex-wrap gap-2 sm:ml-auto">
             {!archived && <ExportMenu permission="customers.export" params={{ report: 'list_customers', companyId, filters: { status, search: table.debouncedSearch } }} />}
+            {hasSystems && <Button variant="outline" onClick={() => setAccountOpen(true)}><Link2 /> Nova conta em sistema</Button>}
             {canCreate && <Button onClick={() => { setEditing(null); setFormOpen(true) }}><Plus /> Novo cliente</Button>}
           </div>
         </TableToolbar>
@@ -153,6 +176,7 @@ function CustomersTable() {
         />
       </Card>
 
+      <CreateSystemAccountDialog open={accountOpen} onOpenChange={setAccountOpen} companyId={companyId} />
       <CustomerFormDialog open={formOpen} onOpenChange={setFormOpen} customer={editing} defaultCompanyId={companyId}
         onSaved={(id) => { if (!editing) navigate(`/clientes/${id}`) }} />
       <ConfirmDialog
