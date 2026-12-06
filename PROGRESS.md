@@ -1,6 +1,6 @@
 # PROGRESS — WebCash OS
 
-Última atualização: Fase 2 concluída.
+Última atualização: Fase 3 concluída.
 
 ## Status das fases
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | 1 — Fundação | ✅ Concluída | Schema completo, RBAC, RLS, auditoria, auth/MFA, layout, tema, testes |
 | 2 — Gestão empresarial | ✅ Concluída | Empresas, exclusão protegida, funcionários/convites, roles, dashboard do CEO |
-| 3 — CRM | ⏳ Pendente | |
+| 3 — CRM | ✅ Concluída | Clientes, linha do tempo, notas/interações, produtos e planos |
 | 4 — Financeiro | ⏳ Pendente | |
 | 5 — Gestão avançada | ⏳ Pendente | |
 | 6 — Segurança e validação final | ⏳ Pendente | |
@@ -50,6 +50,19 @@
   o liberado; acesso negado auditado; suspensão; role personalizada; exclusão protegida e restauração;
   responsividade).
 
+## Fase 3 — entregue
+- Migration `20261205001300_crm.sql`: linha do tempo automática por trigger (cadastro, status, produto,
+  início de contrato, alterações cadastrais, arquivamento, anonimização), documento normalizado (só
+  dígitos, tipo derivado), responsável comercial obrigatoriamente funcionário ativo, `archive_customer` /
+  `restore_customer` (exige `customers.delete`; bloqueia com assinatura ativa), bloqueio de edição de
+  cliente anonimizado, `company_member_options`, view `customers_overview` (security_invoker).
+- Frontend: Clientes (busca por nome/e-mail/telefone/documento, filtros de status e produto,
+  arquivados, ordenação e paginação no servidor), cadastro/edição com validação de CPF/CNPJ, detalhe
+  com dados, linha do tempo, registro de notas e interações, assinaturas e faturas do cliente
+  (conforme permissão); Produtos e planos (frequências semanal, quinzenal, mensal, trimestral,
+  semestral, anual e personalizada; equivalência mensal para MRR; ativar/desativar/arquivar).
+- Testes: pgTAP `07_crm` (33 asserções); E2E `03-crm`.
+
 ## Decisões tomadas
 - **Domínios com `text + CHECK`** em vez de enums (evolução sem migrações destrutivas).
 - **Funcionário = `company_memberships`** (sem tabela `employees`). Convites usam o próprio vínculo
@@ -71,6 +84,11 @@
   CEO revisar antes de reativar. A exclusão definitiva anonimiza dados pessoais e preserva o financeiro.
 - **MRR**: assinaturas `active` e `past_due`, normalizadas para o mês médio (semanal × 52/12, diária × 365/12,
   anual ÷ 12, divididas pelo `interval_count`); trial e pausadas não entram.
+- **Produtos e planos ficam em Clientes → aba "Produtos e planos"** (o menu do CEO definido no escopo
+  não tem item próprio); exigem `products.view`.
+- **Status "Inadimplente" não é escolhido manualmente**: será atribuído pelo financeiro (Fase 4).
+- **Timeline imutável**: só notas e interações podem ser inseridas pela API, sempre em nome do próprio
+  usuário; eventos de sistema vêm de triggers.
 - Logotipos: bucket público somente leitura; escrita só CEO; SVG bloqueado (risco de script).
 
 ## Configurações externas pendentes (produção)

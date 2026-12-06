@@ -363,6 +363,13 @@ export type Database = {
             referencedColumns: ["company_id", "id"];
           },
           {
+            foreignKeyName: "customer_events_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers_overview";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
             foreignKeyName: "customer_events_company_id_fkey";
             columns: ["company_id"];
             isOneToOne: false;
@@ -536,6 +543,13 @@ export type Database = {
             referencedColumns: ["company_id", "id"];
           },
           {
+            foreignKeyName: "data_subject_requests_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers_overview";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
             foreignKeyName: "data_subject_requests_company_id_fkey";
             columns: ["company_id"];
             isOneToOne: false;
@@ -657,6 +671,13 @@ export type Database = {
             columns: ["company_id", "customer_id"];
             isOneToOne: false;
             referencedRelation: "customers";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "financial_transactions_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers_overview";
             referencedColumns: ["company_id", "id"];
           },
           {
@@ -851,6 +872,13 @@ export type Database = {
             referencedColumns: ["company_id", "id"];
           },
           {
+            foreignKeyName: "invoices_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers_overview";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
             foreignKeyName: "invoices_company_id_fkey";
             columns: ["company_id"];
             isOneToOne: false;
@@ -1035,6 +1063,13 @@ export type Database = {
             columns: ["company_id", "customer_id"];
             isOneToOne: false;
             referencedRelation: "customers";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "payments_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers_overview";
             referencedColumns: ["company_id", "id"];
           },
           {
@@ -1457,6 +1492,13 @@ export type Database = {
             referencedColumns: ["company_id", "id"];
           },
           {
+            foreignKeyName: "subscriptions_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers_overview";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
             foreignKeyName: "subscriptions_company_id_fkey";
             columns: ["company_id"];
             isOneToOne: false;
@@ -1575,6 +1617,54 @@ export type Database = {
       };
     };
     Views: {
+      customers_overview: {
+        Row: {
+          anonymized_at: string | null;
+          company_id: string;
+          company_name: string;
+          contract_start_on: string | null;
+          created_at: string;
+          deleted_at: string | null;
+          document: string | null;
+          document_type: string | null;
+          email: string | null;
+          full_name: string;
+          id: string;
+          last_event_at: string | null;
+          phone: string | null;
+          product_id: string | null;
+          product_name: string | null;
+          sales_owner_id: string | null;
+          sales_owner_name: string | null;
+          source: string | null;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "customers_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "customers_company_id_product_id_fkey";
+            columns: ["company_id", "product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "customers_sales_owner_id_fkey";
+            columns: ["sales_owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       members_overview: {
         Row: {
           accepted_at: string | null;
@@ -1634,12 +1724,20 @@ export type Database = {
     };
     Functions: {
       accept_pending_invitations: { Args: Record<PropertyKey, never>; Returns: number };
+      archive_customer: { Args: { p_customer_id: string }; Returns: undefined };
       can_invite_member: { Args: { p_company_id: string; p_role_id: string }; Returns: Json };
       check_rate_limit: {
         Args: { p_key: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
       };
       company_impact_summary: { Args: { p_company_id: string }; Returns: Json };
+      company_member_options: {
+        Args: { p_company_id: string };
+        Returns: {
+          full_name: string;
+          user_id: string;
+        }[];
+      };
       current_user_has_permission: {
         Args: { p_company_id: string; p_permission: string };
         Returns: boolean;
@@ -1707,6 +1805,7 @@ export type Database = {
         Returns: undefined;
       };
       restore_company: { Args: { p_company_id: string }; Returns: Json };
+      restore_customer: { Args: { p_customer_id: string }; Returns: undefined };
       save_role: {
         Args: {
           p_company_id: string;

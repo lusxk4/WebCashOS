@@ -32,7 +32,7 @@ export const NAV_ITEMS: NavItem[] = [
 ]
 
 /** Rotas efetivamente implementadas — itens fora desta lista não aparecem no menu. */
-export const IMPLEMENTED_ROUTES = new Set<string>(['/', '/empresas', '/funcionarios', '/notificacoes'])
+export const IMPLEMENTED_ROUTES = new Set<string>(['/', '/empresas', '/clientes', '/funcionarios', '/notificacoes'])
 
 export const SECTION_LABELS: Record<NavItem['section'], string> = {
   main: 'Operação',

@@ -15,6 +15,8 @@ const DashboardPage = lazy(() => import('@/modules/dashboard/dashboard-page').th
 const CompaniesPage = lazy(() => import('@/modules/companies/companies-page').then((m) => ({ default: m.CompaniesPage })))
 const CompanyDetailPage = lazy(() => import('@/modules/companies/company-detail-page').then((m) => ({ default: m.CompanyDetailPage })))
 const EmployeesPage = lazy(() => import('@/modules/employees/employees-page').then((m) => ({ default: m.EmployeesPage })))
+const CustomersPage = lazy(() => import('@/modules/customers/customers-page').then((m) => ({ default: m.CustomersPage })))
+const CustomerDetailPage = lazy(() => import('@/modules/customers/customer-detail-page').then((m) => ({ default: m.CustomerDetailPage })))
 const HomePage = lazy(() => import('@/modules/home/home-page').then((m) => ({ default: m.HomePage })))
 
 function PageFallback() {
@@ -57,6 +59,8 @@ export const router = createBrowserRouter([
           { index: true, element: <IndexRoute /> },
           { path: 'empresas', element: page(<CompaniesPage />, undefined, true) },
           { path: 'empresas/:id', element: page(<CompanyDetailPage />, undefined, true) },
+          { path: 'clientes', element: page(<CustomersPage />, 'customers.view') },
+          { path: 'clientes/:id', element: page(<CustomerDetailPage />, 'customers.view') },
           { path: 'funcionarios', element: page(<EmployeesPage />, 'employees.view') },
           { path: 'conta', element: page(<AccountPage />) },
           { path: 'notificacoes', element: page(<NotificationsPage />, 'notifications.view') },

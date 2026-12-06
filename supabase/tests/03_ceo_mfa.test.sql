@@ -6,6 +6,7 @@ select * from no_plan();
 select count(*)::int as base_companies,
        count(*) filter (where status <> 'purged' and deleted_at is null)::int as base_ctx
   from public.companies \gset
+select count(*)::int as base_customers from public.customers \gset
 select count(*)::int as base_stepup from public.audit_logs where action = 'step_up_failed' \gset
 
 select pg_temp.create_user('ceo@test.dev') as ceo \gset
@@ -28,7 +29,7 @@ select pg_temp.logout();
 select pg_temp.login_as(:'ceo', 'aal2');
 select is(private.is_ceo(), true, 'CEO em aal2 é CEO efetivo');
 select is((select count(*)::int from public.companies), :base_companies + 2, 'CEO vê todas as empresas');
-select is((select count(*)::int from public.customers), 2, 'CEO vê clientes de todas as empresas');
+select is((select count(*)::int from public.customers), :base_customers + 2, 'CEO vê clientes de todas as empresas');
 select is((public.get_my_context() ->> 'mfa_required')::boolean, false, 'MFA atendido');
 select is(jsonb_array_length(public.get_my_context() -> 'companies'), :base_ctx + 2, 'Contexto lista todas as empresas');
 

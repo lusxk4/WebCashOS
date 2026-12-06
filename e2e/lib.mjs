@@ -12,7 +12,7 @@ export const APP_PORT = Number(process.env.E2E_APP_PORT ?? 5199)
 export const APP_URL = `http://localhost:${APP_PORT}`
 
 export function psql(sql) {
-  return execFileSync('psql', [DB_URL, '-v', 'ON_ERROR_STOP=1', '-tA', '-c', sql], { encoding: 'utf8' }).trim()
+  return execFileSync('psql', [DB_URL, '-v', 'ON_ERROR_STOP=1', '-qtA', '-c', sql], { encoding: 'utf8' }).trim()
 }
 
 export async function adminCreateUser(email, password, fullName) {
