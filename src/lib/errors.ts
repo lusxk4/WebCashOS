@@ -39,7 +39,7 @@ export function getErrorMessage(error: unknown, fallback = 'Não foi possível c
   const err = error as AnyError
   if (!err) return fallback
   const msg = err.message ?? ''
-  if (err.code && ['22023', 'P0001'].includes(err.code) && msg) return msg
+  if (err.code && ['22023', 'P0001', 'P0002'].includes(err.code) && msg) return msg
   if (err.code === '42501' && msg && isOwnMessage(msg)) return msg
   if (err.code && PG_MESSAGES[err.code]) return PG_MESSAGES[err.code]
   for (const [re, text] of AUTH_MESSAGES) if (re.test(msg) || re.test(err.code ?? '')) return text

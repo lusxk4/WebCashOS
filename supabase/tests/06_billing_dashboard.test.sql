@@ -37,6 +37,12 @@ select pg_temp.create_user('admin.a@test.dev') as admin_a \gset
 select pg_temp.create_user('admin.b@test.dev') as admin_b \gset
 select pg_temp.create_user('sales.a@test.dev') as sales_a \gset
 select private.bootstrap_ceo('ceo@test.dev');
+-- Baselines (o banco local pode conter dados de outras execuções, ex.: E2E)
+select pg_temp.login_as(:'ceo', 'aal2');
+select (public.dashboard_overview('2026-01-01', '2026-01-31') ->> 'customers_total')::int as base_customers,
+       (public.dashboard_overview('2026-01-01', '2026-01-31') ->> 'mrr')::numeric as base_mrr,
+       (public.dashboard_overview(date_trunc('month', private.today_sp())::date, private.today_sp()) ->> 'received_period')::numeric as base_received \gset
+select pg_temp.logout();
 select pg_temp.seed_company('empresa-a', :'admin_a') as a \gset
 select pg_temp.seed_company('empresa-b', :'admin_b') as b \gset
 select (:'a'::jsonb ->> 'company')::uuid as ca, (:'b'::jsonb ->> 'company')::uuid as cb \gset
@@ -46,9 +52,9 @@ select count(*) filter (where status <> 'purged' and deleted_at is null)::int as
   from public.companies \gset
 select pg_temp.login_as(:'ceo', 'aal2');
 select is((public.dashboard_overview('2026-01-01', '2026-01-31') ->> 'companies_total')::int, :base_total, 'CEO: todas as empresas');
-select is((public.dashboard_overview('2026-01-01', '2026-01-31') ->> 'customers_total')::int, 2, 'CEO: clientes consolidados');
-select is((public.dashboard_overview('2026-01-01', '2026-01-31') ->> 'mrr')::numeric, 199.80, 'CEO: MRR consolidado');
-select is((public.dashboard_overview(date_trunc('month', private.today_sp())::date, private.today_sp()) ->> 'received_period')::numeric, 100.00, 'CEO: recebido no período (2 × 50)');
+select is((public.dashboard_overview('2026-01-01', '2026-01-31') ->> 'customers_total')::int, :base_customers + 2, 'CEO: clientes consolidados');
+select is((public.dashboard_overview('2026-01-01', '2026-01-31') ->> 'mrr')::numeric, :base_mrr + 199.80, 'CEO: MRR consolidado');
+select is((public.dashboard_overview(date_trunc('month', private.today_sp())::date, private.today_sp()) ->> 'received_period')::numeric, :base_received + 100.00, 'CEO: recebido no período (2 × 50)');
 select is((public.dashboard_overview('2026-01-01', '2026-01-31', :'ca') ->> 'mrr')::numeric, 99.90, 'CEO: filtro por empresa');
 select is((select count(*)::int from public.dashboard_company_cards()), :base_total, 'CEO: cards de todas as empresas');
 select pg_temp.logout();

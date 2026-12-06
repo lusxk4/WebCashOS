@@ -56,7 +56,7 @@ export default async function ({ browser }) {
 
     // Estrutura inicial visível na aba Configurações
     await page.getByRole('tab', { name: 'Configurações' }).click()
-    for (const dept of ['Administrativo', 'Comercial', 'Financeiro', 'Suporte']) await page.getByText(dept, { exact: true }).waitFor()
+    for (const dept of ['Administrativo', 'Comercial', 'Financeiro', 'Suporte']) await page.getByRole('tabpanel').getByText(dept, { exact: true }).first().waitFor()
     await page.getByText('PIX', { exact: true }).waitFor()
     await page.getByText('Multa por atraso (%)').waitFor()
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   billingSchedule, delinquencyBucket, effectiveInvoiceStatus, frequencyLabel, invoiceStatusFromPayments,
-  monthlyAmount, nextBillingDate, presetFromInterval,
+  firstBillingOnOrAfter, monthlyAmount, nextBillingDate, presetFromInterval, subscriptionPreview,
 } from './billing'
 
-// Os MESMOS casos estão em supabase/tests/10_billing_functions.test.sql (paridade TS × SQL).
+// Os MESMOS casos estão em supabase/tests/06_billing_dashboard.test.sql (paridade TS × SQL).
 export const NEXT_DATE_CASES: [string, 'day' | 'week' | 'month' | 'year', number, number, string][] = [
   ['2026-01-05', 'week', 1, 5, '2026-01-12'],
   ['2026-12-28', 'week', 1, 28, '2027-01-04'],
@@ -89,5 +89,22 @@ describe('frequências', () => {
     expect(frequencyLabel('month', 3)).toBe('Trimestral')
     expect(frequencyLabel('day', 10)).toBe('A cada 10 dias')
     expect(presetFromInterval('month', 12)).toBe('annual')
+  })
+})
+
+describe('início de assinatura (espelho de create_subscription / pgTAP 08)', () => {
+  it('não cobra retroativamente', () => {
+    expect(firstBillingOnOrAfter('2026-10-31', 'month', 1, 31, '2026-12-05')).toBe('2026-12-31')
+    expect(firstBillingOnOrAfter('2026-12-01', 'week', 1, 1, '2026-12-05')).toBe('2026-12-08')
+    expect(firstBillingOnOrAfter('2026-12-05', 'week', 1, 5, '2026-12-05')).toBe('2026-12-05')
+  })
+  it('semanal começando hoje cobra hoje e a cada 7 dias', () => {
+    expect(subscriptionPreview('2026-12-05', 'week', 1, 0, '2026-12-05')).toEqual(['2026-12-05', '2026-12-12', '2026-12-19', '2026-12-26'])
+  })
+  it('teste grátis adia a primeira cobrança', () => {
+    expect(subscriptionPreview('2026-12-05', 'month', 1, 7, '2026-12-05', 3)).toEqual(['2026-12-12', '2027-01-12', '2027-02-12'])
+  })
+  it('respeita a data de término', () => {
+    expect(subscriptionPreview('2027-06-01', 'week', 2, 0, '2027-06-01', 4, '2027-06-20')).toEqual(['2027-06-01', '2027-06-15'])
   })
 })

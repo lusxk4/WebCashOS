@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  Archive, ArchiveRestore, ArrowLeft, CalendarDays, CircleDollarSign, FileText, Mail, MessageSquare, Pencil, Phone, PhoneCall,
-  RefreshCw, ShieldOff, Sparkles, UserCheck, UserPlus, type LucideIcon,
+  Archive, ArchiveRestore, ArrowLeft, CalendarDays, CircleDollarSign, FileText, Mail, MessageSquare, Pause, Pencil, Phone, PhoneCall,
+  Play, Plus, Repeat, RefreshCw, ShieldOff, Sparkles, UserCheck, UserPlus, type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/app/auth'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { FormField } from '@/components/shared/form-field'
 import { EmptyState, ErrorState } from '@/components/shared/states'
-import { CUSTOMER_STATUS, INVOICE_STATUS, StatusBadge, SUBSCRIPTION_STATUS } from '@/components/shared/status-badge'
+import { CUSTOMER_STATUS, INVOICE_STATUS, StatusBadge } from '@/components/shared/status-badge'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -20,18 +20,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { getErrorMessage } from '@/lib/errors'
-import { effectiveInvoiceStatus, frequencyLabel, type BillingInterval } from '@/lib/billing'
+import { effectiveInvoiceStatus } from '@/lib/billing'
 import { todaySP } from '@/lib/dates'
 import { formatCurrency, formatDate, formatDateTime, formatDocument, formatPhone } from '@/lib/format'
+import { InvoiceSheet, NewInvoiceDialog } from '@/modules/finance/invoice-dialogs'
+import { SubscriptionsTable } from '@/modules/finance/subscriptions-page'
 import { CustomerFormDialog } from './customer-form-dialog'
 import {
-  useAddCustomerNote, useCustomer, useCustomerArchive, useCustomerEvents, useCustomerFull, useCustomerInvoices, useCustomerSubscriptions,
+  useAddCustomerNote, useCustomer, useCustomerArchive, useCustomerEvents, useCustomerFull, useCustomerInvoices,
 } from './api'
 
 const EVENT_ICONS: Record<string, LucideIcon> = {
   created: UserPlus, status_changed: UserCheck, contract_started: CalendarDays, plan_changed: Sparkles, subscription_canceled: ShieldOff,
   subscription_renewed: RefreshCw, invoice_issued: FileText, payment_received: CircleDollarSign, payment_refunded: CircleDollarSign,
-  invoice_overdue: FileText, invoice_canceled: FileText, note: MessageSquare, interaction: PhoneCall, updated: Pencil, anonymized: ShieldOff,
+  invoice_overdue: FileText, invoice_canceled: FileText, invoice_adjusted: FileText, subscription_created: Repeat,
+  subscription_paused: Pause, subscription_resumed: Play, note: MessageSquare, interaction: PhoneCall, updated: Pencil, anonymized: ShieldOff,
 }
 
 export function CustomerDetailPage() {
@@ -110,8 +113,8 @@ export function CustomerDetailPage() {
               {canEdit && <NoteForm customerId={c.id!} companyId={companyId} />}
               <Timeline customerId={c.id!} />
             </TabsContent>
-            {canSubs && <TabsContent value="subscriptions" className="mt-4"><SubscriptionsList customerId={c.id!} /></TabsContent>}
-            {canFinance && <TabsContent value="invoices" className="mt-4"><InvoicesList customerId={c.id!} /></TabsContent>}
+            {canSubs && <TabsContent value="subscriptions" className="mt-4"><SubscriptionsTable customerId={c.id!} defaultCompanyId={companyId} allowCreate={!c.deleted_at && !c.anonymized_at} /></TabsContent>}
+            {canFinance && <TabsContent value="invoices" className="mt-4"><InvoicesList customerId={c.id!} companyId={companyId} allowCreate={can('finance.create', companyId) && !c.anonymized_at} /></TabsContent>}
           </Tabs>
         </div>
       </div>
@@ -223,55 +226,41 @@ function Timeline({ customerId }: { customerId: string }) {
   )
 }
 
-function SubscriptionsList({ customerId }: { customerId: string }) {
-  const subs = useCustomerSubscriptions(customerId, true)
-  if (subs.isLoading) return <Skeleton className="h-32" />
-  if (subs.error) return <ErrorState error={subs.error} onRetry={() => subs.refetch()} />
-  if (!subs.data?.length) return <EmptyState icon={<RefreshCw />} title="Nenhuma assinatura" description="As assinaturas deste cliente aparecem aqui." />
-  return (
-    <Card className="overflow-hidden">
-      <Table>
-        <TableHeader><TableRow><TableHead>Plano</TableHead><TableHead>Frequência</TableHead><TableHead className="text-right">Valor</TableHead><TableHead>Próxima cobrança</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-        <TableBody>
-          {subs.data.map((s) => (
-            <TableRow key={s.id}>
-              <TableCell>{(s.plan as { name?: string } | null)?.name ?? s.description ?? (s.product as { name?: string } | null)?.name ?? 'Assinatura'}</TableCell>
-              <TableCell>{frequencyLabel(s.billing_interval as BillingInterval, s.interval_count)}</TableCell>
-              <TableCell className="text-right tabular">{formatCurrency(s.amount)}</TableCell>
-              <TableCell className="tabular">{s.status === 'canceled' ? '—' : formatDate(s.next_billing_date)}</TableCell>
-              <TableCell><StatusBadge map={SUBSCRIPTION_STATUS} status={s.status} /></TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </Card>
-  )
-}
-
-function InvoicesList({ customerId }: { customerId: string }) {
+function InvoicesList({ customerId, companyId, allowCreate }: { customerId: string; companyId: string; allowCreate: boolean }) {
   const inv = useCustomerInvoices(customerId, true)
   const today = todaySP()
-  if (inv.isLoading) return <Skeleton className="h-32" />
-  if (inv.error) return <ErrorState error={inv.error} onRetry={() => inv.refetch()} />
-  if (!inv.data?.length) return <EmptyState icon={<FileText />} title="Nenhuma fatura" description="As faturas deste cliente aparecem aqui." />
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const newButton = allowCreate ? <Button onClick={() => setCreating(true)}><Plus /> Nova cobrança</Button> : undefined
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="pb-2"><CardDescription>Últimas 100 faturas</CardDescription></CardHeader>
-      <Table>
-        <TableHeader><TableRow><TableHead>Nº</TableHead><TableHead>Descrição</TableHead><TableHead>Vencimento</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="text-right">Pago</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-        <TableBody>
-          {inv.data.map((i) => (
-            <TableRow key={i.id}>
-              <TableCell className="tabular">{i.number}</TableCell>
-              <TableCell className="max-w-48 truncate">{i.description}</TableCell>
-              <TableCell className="tabular">{formatDate(i.due_date)}</TableCell>
-              <TableCell className="text-right tabular">{formatCurrency(i.total)}</TableCell>
-              <TableCell className="text-right tabular">{formatCurrency(i.amount_paid)}</TableCell>
-              <TableCell><StatusBadge map={INVOICE_STATUS} status={effectiveInvoiceStatus(i.status as never, i.due_date, today)} /></TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </Card>
+    <>
+      {inv.isLoading ? <Skeleton className="h-32" /> : inv.error ? <ErrorState error={inv.error} onRetry={() => inv.refetch()} /> : !inv.data?.length ? (
+        <EmptyState icon={<FileText />} title="Nenhuma fatura" description="As faturas deste cliente aparecem aqui." action={newButton} />
+      ) : (
+        <Card className="overflow-hidden">
+          <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 pb-2">
+            <CardDescription>Últimas 100 faturas · clique para ver detalhes e registrar pagamentos</CardDescription>
+            {allowCreate && <Button size="sm" variant="outline" onClick={() => setCreating(true)}><Plus /> Nova cobrança</Button>}
+          </CardHeader>
+          <Table>
+            <TableHeader><TableRow><TableHead>Nº</TableHead><TableHead>Descrição</TableHead><TableHead>Vencimento</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="hidden text-right sm:table-cell">Pago</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {inv.data.map((i) => (
+                <TableRow key={i.id} className="cursor-pointer" onClick={() => setOpenId(i.id)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setOpenId(i.id)}>
+                  <TableCell className="tabular">{i.number}</TableCell>
+                  <TableCell className="max-w-48 truncate">{i.description}</TableCell>
+                  <TableCell className="tabular">{formatDate(i.due_date)}</TableCell>
+                  <TableCell className="text-right tabular">{formatCurrency(i.total)}</TableCell>
+                  <TableCell className="hidden text-right tabular sm:table-cell">{formatCurrency(i.amount_paid)}</TableCell>
+                  <TableCell><StatusBadge map={INVOICE_STATUS} status={effectiveInvoiceStatus(i.status as never, i.due_date, today)} /></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
+      <InvoiceSheet invoiceId={openId} onOpenChange={(o) => !o && setOpenId(null)} />
+      <NewInvoiceDialog open={creating} onOpenChange={setCreating} defaultCompanyId={companyId} defaultCustomerId={customerId} onCreated={setOpenId} />
+    </>
   )
 }

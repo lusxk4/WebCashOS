@@ -695,6 +695,13 @@ export type Database = {
             referencedColumns: ["company_id", "id"];
           },
           {
+            foreignKeyName: "financial_transactions_company_id_invoice_id_fkey";
+            columns: ["company_id", "invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices_overview";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
             foreignKeyName: "financial_transactions_company_id_payment_id_fkey";
             columns: ["company_id", "payment_id"];
             isOneToOne: false;
@@ -893,6 +900,13 @@ export type Database = {
             referencedColumns: ["company_id", "id"];
           },
           {
+            foreignKeyName: "invoices_company_id_subscription_id_fkey";
+            columns: ["company_id", "subscription_id"];
+            isOneToOne: false;
+            referencedRelation: "subscriptions_overview";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
             foreignKeyName: "invoices_created_by_fkey";
             columns: ["created_by"];
             isOneToOne: false;
@@ -1084,6 +1098,13 @@ export type Database = {
             columns: ["company_id", "invoice_id"];
             isOneToOne: false;
             referencedRelation: "invoices";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "payments_company_id_invoice_id_fkey";
+            columns: ["company_id", "invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices_overview";
             referencedColumns: ["company_id", "id"];
           },
           {
@@ -1665,6 +1686,77 @@ export type Database = {
           },
         ];
       };
+      invoices_overview: {
+        Row: {
+          amount: number;
+          amount_paid: number;
+          balance: number | null;
+          cancel_reason: string | null;
+          canceled_at: string | null;
+          company_id: string;
+          company_name: string;
+          created_at: string;
+          customer_id: string;
+          customer_name: string | null;
+          days_overdue: number | null;
+          description: string;
+          discount: number;
+          due_date: string;
+          effective_status: string | null;
+          fine: number;
+          gateway_payment_url: string | null;
+          gateway_provider: string | null;
+          id: string;
+          interest: number;
+          notes: string | null;
+          number: number;
+          paid_at: string | null;
+          payment_method: string | null;
+          period_end: string | null;
+          period_start: string | null;
+          status: string;
+          subscription_id: string | null;
+          total: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "invoices_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "invoices_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers_overview";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "invoices_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoices_company_id_subscription_id_fkey";
+            columns: ["company_id", "subscription_id"];
+            isOneToOne: false;
+            referencedRelation: "subscriptions";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "invoices_company_id_subscription_id_fkey";
+            columns: ["company_id", "subscription_id"];
+            isOneToOne: false;
+            referencedRelation: "subscriptions_overview";
+            referencedColumns: ["company_id", "id"];
+          },
+        ];
+      };
       members_overview: {
         Row: {
           accepted_at: string | null;
@@ -1721,11 +1813,118 @@ export type Database = {
           },
         ];
       };
+      subscriptions_overview: {
+        Row: {
+          amount: number;
+          anchor_day: number;
+          billing_interval: string;
+          cancel_reason: string | null;
+          canceled_at: string | null;
+          company_id: string;
+          company_name: string;
+          created_at: string;
+          customer_id: string;
+          customer_name: string | null;
+          description: string | null;
+          end_date: string | null;
+          id: string;
+          interval_count: number;
+          monthly_amount: number | null;
+          next_billing_date: string | null;
+          notes: string | null;
+          payment_method: string;
+          plan_id: string | null;
+          plan_name: string | null;
+          product_id: string | null;
+          product_name: string | null;
+          start_date: string;
+          status: string;
+          trial_ends_on: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "subscriptions_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers_overview";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "subscriptions_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "subscriptions_company_id_plan_id_fkey";
+            columns: ["company_id", "plan_id"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "subscriptions_company_id_product_id_fkey";
+            columns: ["company_id", "product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["company_id", "id"];
+          },
+        ];
+      };
     };
     Functions: {
       accept_pending_invitations: { Args: Record<PropertyKey, never>; Returns: number };
+      add_financial_entry: {
+        Args: {
+          p_amount: number;
+          p_category?: string;
+          p_company_id: string;
+          p_description: string;
+          p_kind: string;
+          p_notes?: string;
+          p_occurred_on?: string;
+        };
+        Returns: string;
+      };
+      adjust_invoice: {
+        Args: {
+          p_description?: string;
+          p_discount?: number;
+          p_due_date?: string;
+          p_invoice_id: string;
+          p_reason: string;
+        };
+        Returns: undefined;
+      };
+      apply_gateway_event: {
+        Args: {
+          p_amount: number;
+          p_charge_id: string;
+          p_event_type: string;
+          p_invoice_ref: string;
+          p_method?: string;
+          p_paid_at?: string;
+          p_provider: string;
+          p_transaction_id: string;
+        };
+        Returns: Json;
+      };
       archive_customer: { Args: { p_customer_id: string }; Returns: undefined };
       can_invite_member: { Args: { p_company_id: string; p_role_id: string }; Returns: Json };
+      cancel_invoice: { Args: { p_invoice_id: string; p_reason: string }; Returns: undefined };
+      cancel_subscription: {
+        Args: { p_cancel_open_invoices?: boolean; p_reason: string; p_subscription_id: string };
+        Returns: Json;
+      };
       check_rate_limit: {
         Args: { p_key: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
@@ -1737,6 +1936,36 @@ export type Database = {
           full_name: string;
           user_id: string;
         }[];
+      };
+      create_invoice: {
+        Args: {
+          p_amount: number;
+          p_company_id: string;
+          p_customer_id: string;
+          p_description: string;
+          p_discount?: number;
+          p_due_date: string;
+          p_notes?: string;
+          p_payment_method?: string;
+        };
+        Returns: string;
+      };
+      create_subscription: {
+        Args: {
+          p_amount?: number;
+          p_billing_interval?: string;
+          p_company_id: string;
+          p_customer_id: string;
+          p_description?: string;
+          p_end_date?: string;
+          p_interval_count?: number;
+          p_notes?: string;
+          p_payment_method?: string;
+          p_plan_id?: string;
+          p_start_date?: string;
+          p_trial_days?: number;
+        };
+        Returns: string;
       };
       current_user_has_permission: {
         Args: { p_company_id: string; p_permission: string };
@@ -1783,6 +2012,27 @@ export type Database = {
         Returns: Json;
       };
       delete_role: { Args: { p_role_id: string }; Returns: undefined };
+      delinquency_report: {
+        Args: { p_company_id?: string };
+        Returns: {
+          bucket: string;
+          company_id: string;
+          company_name: string;
+          customer_id: string;
+          customer_name: string;
+          customer_status: string;
+          days_overdue: number;
+          email: string;
+          oldest_due_date: string;
+          overdue_amount: number;
+          overdue_invoices: number;
+          phone: string;
+        }[];
+      };
+      finance_summary: {
+        Args: { p_company_id?: string; p_from: string; p_to: string };
+        Returns: Json;
+      };
       get_my_context: { Args: Record<PropertyKey, never>; Returns: Json };
       invite_member: {
         Args: {
@@ -1795,9 +2045,29 @@ export type Database = {
         };
         Returns: Json;
       };
+      invoice_late_charges: { Args: { p_invoice_id: string; p_on?: string }; Returns: Json };
+      pause_subscription: {
+        Args: { p_reason?: string; p_subscription_id: string };
+        Returns: undefined;
+      };
       purge_company: {
         Args: { p_company_id: string; p_confirm_name: string; p_confirmation_password: string };
         Returns: Json;
+      };
+      refund_payment: {
+        Args: { p_amount: number; p_payment_id: string; p_reason: string };
+        Returns: Json;
+      };
+      register_payment: {
+        Args: {
+          p_amount: number;
+          p_apply_charges?: boolean;
+          p_invoice_id: string;
+          p_method: string;
+          p_notes?: string;
+          p_paid_on?: string;
+        };
+        Returns: string;
       };
       remove_member: { Args: { p_membership_id: string }; Returns: Json };
       report_access_denied: {
@@ -1806,6 +2076,8 @@ export type Database = {
       };
       restore_company: { Args: { p_company_id: string }; Returns: Json };
       restore_customer: { Args: { p_customer_id: string }; Returns: undefined };
+      resume_subscription: { Args: { p_subscription_id: string }; Returns: undefined };
+      run_billing_for_company: { Args: { p_company_id: string }; Returns: Json };
       save_role: {
         Args: {
           p_company_id: string;
@@ -1832,6 +2104,19 @@ export type Database = {
           p_job_title?: string;
           p_membership_id: string;
           p_role_id: string;
+        };
+        Returns: undefined;
+      };
+      update_subscription: {
+        Args: {
+          p_amount?: number;
+          p_clear_end_date?: boolean;
+          p_description?: string;
+          p_end_date?: string;
+          p_notes?: string;
+          p_payment_method?: string;
+          p_plan_id?: string;
+          p_subscription_id: string;
         };
         Returns: undefined;
       };

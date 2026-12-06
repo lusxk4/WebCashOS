@@ -17,6 +17,9 @@ const CompanyDetailPage = lazy(() => import('@/modules/companies/company-detail-
 const EmployeesPage = lazy(() => import('@/modules/employees/employees-page').then((m) => ({ default: m.EmployeesPage })))
 const CustomersPage = lazy(() => import('@/modules/customers/customers-page').then((m) => ({ default: m.CustomersPage })))
 const CustomerDetailPage = lazy(() => import('@/modules/customers/customer-detail-page').then((m) => ({ default: m.CustomerDetailPage })))
+const SubscriptionsPage = lazy(() => import('@/modules/finance/subscriptions-page').then((m) => ({ default: m.SubscriptionsPage })))
+const FinancePage = lazy(() => import('@/modules/finance/finance-page').then((m) => ({ default: m.FinancePage })))
+const DelinquencyPage = lazy(() => import('@/modules/finance/delinquency-page').then((m) => ({ default: m.DelinquencyPage })))
 const HomePage = lazy(() => import('@/modules/home/home-page').then((m) => ({ default: m.HomePage })))
 
 function PageFallback() {
@@ -61,6 +64,9 @@ export const router = createBrowserRouter([
           { path: 'empresas/:id', element: page(<CompanyDetailPage />, undefined, true) },
           { path: 'clientes', element: page(<CustomersPage />, 'customers.view') },
           { path: 'clientes/:id', element: page(<CustomerDetailPage />, 'customers.view') },
+          { path: 'assinaturas', element: page(<SubscriptionsPage />, 'subscriptions.view') },
+          { path: 'financeiro', element: page(<FinancePage />, 'finance.view') },
+          { path: 'inadimplencia', element: page(<DelinquencyPage />, 'delinquency.view') },
           { path: 'funcionarios', element: page(<EmployeesPage />, 'employees.view') },
           { path: 'conta', element: page(<AccountPage />) },
           { path: 'notificacoes', element: page(<NotificationsPage />, 'notifications.view') },

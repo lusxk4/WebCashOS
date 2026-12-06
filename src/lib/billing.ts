@@ -118,3 +118,27 @@ export function invoiceStatusFromPayments(
   if (refunded > 0) return { status: 'refunded', amountPaid: 0 }
   return { status: current === 'processing' ? 'processing' : 'pending', amountPaid: 0 }
 }
+
+/** Primeira data do ciclo >= minDate (espelho de private.first_billing_on_or_after). */
+export function firstBillingOnOrAfter(start: string, interval: BillingInterval, count: number, anchorDay: number, minDate: string): string {
+  let d = start
+  let guard = 0
+  while (d < minDate) {
+    d = nextBillingDate(d, interval, count, anchorDay)
+    if (++guard > 20000) throw new Error('Ciclo de cobrança inválido')
+  }
+  return d
+}
+
+/**
+ * Prévia das próximas cobranças de uma nova assinatura (espelho de create_subscription):
+ * teste grátis adia a 1ª cobrança; sem cobranças retroativas (1º ciclo a partir de hoje).
+ */
+export function subscriptionPreview(start: string, interval: BillingInterval, count: number, trialDays: number, today: string, n = 4, endDate?: string | null): string[] {
+  const base = trialDays > 0 ? addDaysISO(start, trialDays) : start
+  const anchor = parseISODate(base).d
+  const first = firstBillingOnOrAfter(base, interval, count, anchor, today)
+  const dates = [first]
+  while (dates.length < n) dates.push(nextBillingDate(dates[dates.length - 1], interval, count, anchor))
+  return endDate ? dates.filter((d) => d <= endDate) : dates
+}

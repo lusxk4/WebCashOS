@@ -297,7 +297,7 @@ flowchart TD
     INS --> ADV[next_billing_date = private.next_billing_date ...]
     ADV --> LOOP
     LOOP -->|não| OVD[mark_overdue: notifica faturas recém-vencidas]
-    OVD --> DLQ[sync_customer_delinquency: Ativo ⇄ Inadimplente]
+    OVD --> DLQ[sync_delinquency: Ativo ⇄ Inadimplente]
     DLQ --> UPC[notifica assinaturas com cobrança em N dias]
 ```
 
@@ -313,6 +313,12 @@ flowchart TD
   exposto como `effective_status` na view `invoices_overview`. Nunca é gravado manualmente.
 - **Pagamento parcial**: trigger em `payments` recalcula `amount_paid` = Σ pagamentos − Σ estornos e o
   status (`pending` → `partially_paid` → `paid`; estorno total → `refunded`).
+- **Sem cobrança retroativa**: na criação/retomada, o 1º ciclo é o primeiro a partir de hoje; ciclos
+  perdidos por falha do job são recuperados pelo laço de geração. Antecedência: `invoice_lead_days`.
+- **Encargos**: multa (`late_fee_percent`) + juros pro rata (`monthly_interest_percent` ÷ 30 × dias),
+  calculados uma vez no primeiro recebimento após o vencimento, sobre o principal em aberto, e
+  congelados na fatura (lançamento `invoice_adjusted`).
+- **Escrita somente por RPC**: `INSERT/UPDATE` diretos em `subscriptions` e `invoices` são revogados.
 - **Imutabilidade**: `payments` e `financial_transactions` não aceitam UPDATE/DELETE. Estorno é um
   novo `payment` com `kind = 'refund'` e um novo lançamento `payment_refunded`, com motivo e autor.
 
@@ -362,7 +368,13 @@ sequenceDiagram
 ```
 
 - Adaptadores em `supabase/functions/_shared/gateways/<provedor>.ts` implementando a interface
-  `PaymentGatewayAdapter` (`verifySignature`, `parseEvent`, `createCharge`), sem lógica acoplada.
+  `PaymentGatewayAdapter` (`isConfigured`, `verifySignature`, `parseEvents`), sem lógica acoplada:
+  Asaas (header `asaas-access-token`), Stripe (`Stripe-Signature`, HMAC-SHA256, tolerância de 5 min),
+  Mercado Pago (`x-signature` sobre o manifesto `id;request-id;ts` + consulta do pagamento na API com o
+  access token) e Efí (parâmetro `hmac` na URL do webhook). A emissão de cobranças no provedor **não**
+  faz parte desta versão (exige credenciais reais); quem emitir deve enviar o id da fatura WebCash como
+  referência externa, usada por `apply_gateway_event` para localizar a fatura.
+- `webhook_events.payload` guarda o evento normalizado (sem dados pessoais do pagador).
 - Segredos (`ASAAS_WEBHOOK_TOKEN`, `STRIPE_WEBHOOK_SECRET`, ...) vivem em **secrets das Edge Functions**
   (`supabase secrets set`), nunca no banco nem no frontend. Sem segredo configurado, o provedor aparece
   como **"Não configurado"** e o webhook responde 503.

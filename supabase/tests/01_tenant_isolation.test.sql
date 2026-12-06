@@ -67,12 +67,18 @@ where t not in ('payments', 'financial_transactions', 'audit_logs');
 select ok(pg_temp.exec_count(format('update public.companies set name = ''Hack'' where id = %L', :'cb')) <= 0, 'admin A não altera empresa B');
 select ok(pg_temp.exec_count(format('update public.companies set name = ''Hack'' where id = %L', :'ca')) <= 0, 'admin (não CEO) não altera dados cadastrais da empresa');
 
--- Integridade por FK composta: não é possível referenciar cliente de B dentro de A
+-- Assinaturas só via RPC: a RPC também recusa cliente de outra empresa
+select throws_ok(format($$select public.create_subscription(%L, %L, null, 10, 'month', 1)$$, :'ca', :'cust_b'),
+  'P0002', null, 'create_subscription recusa cliente de B dentro de A');
+select throws_ok(format($$select public.create_subscription(%L, %L, null, 10, 'month', 1)$$, :'cb', :'cust_b'),
+  '42501', null, 'create_subscription em B negado');
+
+select pg_temp.logout();
+
+-- Integridade por FK composta (mesmo para o dono do banco): não é possível referenciar cliente de B dentro de A
 select throws_ok(
   format($$insert into public.subscriptions (company_id, customer_id, amount, billing_interval, anchor_day, start_date) values (%L, %L, 10, 'month', 1, current_date)$$, :'ca', :'cust_b'),
   '23503', null, 'FK composta impede assinatura em A para cliente de B');
-
-select pg_temp.logout();
 
 -- Conferência como postgres: nada foi alterado em B
 select is((select notes from public.customers where id = :'cust_b'), null, 'cliente de B intacto');

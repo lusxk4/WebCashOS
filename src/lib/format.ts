@@ -97,3 +97,8 @@ export function parseCurrencyInput(value: string): number {
   if (cleaned.includes(',')) return Number(cleaned.replace(/\./g, '').replace(',', '.'))
   return Number(cleaned)
 }
+
+export function formatDays(n: number | null | undefined): string {
+  const v = Number(n ?? 0)
+  return `${formatNumber(v)} ${v === 1 ? 'dia' : 'dias'}`
+}

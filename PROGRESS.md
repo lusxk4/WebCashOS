@@ -1,6 +1,6 @@
 # PROGRESS — WebCash OS
 
-Última atualização: Fase 3 concluída.
+Última atualização: Fase 4 concluída. Próximo passo: Fase 5 (relatórios, auditoria, integrações, configurações, LGPD).
 
 ## Status das fases
 
@@ -9,7 +9,7 @@
 | 1 — Fundação | ✅ Concluída | Schema completo, RBAC, RLS, auditoria, auth/MFA, layout, tema, testes |
 | 2 — Gestão empresarial | ✅ Concluída | Empresas, exclusão protegida, funcionários/convites, roles, dashboard do CEO |
 | 3 — CRM | ✅ Concluída | Clientes, linha do tempo, notas/interações, produtos e planos |
-| 4 — Financeiro | ⏳ Pendente | |
+| 4 — Financeiro | ✅ Concluída | Assinaturas, faturas, pagamentos/estornos, livro-razão, cobrança diária, inadimplência, webhooks |
 | 5 — Gestão avançada | ⏳ Pendente | |
 | 6 — Segurança e validação final | ⏳ Pendente | |
 
@@ -63,6 +63,44 @@
   semestral, anual e personalizada; equivalência mensal para MRR; ativar/desativar/arquivar).
 - Testes: pgTAP `07_crm` (33 asserções); E2E `03-crm`.
 
+## Fase 4 — entregue
+- Migration `20261205001400_finance.sql`:
+  - Escrita direta em `subscriptions`/`invoices` revogada: tudo passa por RPCs `SECURITY DEFINER` com
+    checagem de permissão (`create_subscription`, `update_subscription`, `pause_subscription`,
+    `resume_subscription`, `cancel_subscription`, `create_invoice`, `adjust_invoice`, `cancel_invoice`,
+    `register_payment`, `refund_payment`, `add_financial_entry`, `run_billing_for_company`).
+  - `private.generate_due_invoices`: `FOR UPDATE SKIP LOCKED`, laço que recupera ciclos perdidos,
+    antecedência (`invoice_lead_days`), data de término, `ON CONFLICT (subscription_id, period_start)
+    DO NOTHING`; fim do teste grátis ativa a assinatura; só empresas ativas são cobradas.
+  - Triggers: emissão → livro-razão `invoice_issued` + timeline; pagamento/estorno → recálculo
+    (`amount_paid` = Σ pagamentos − Σ estornos; pending/partially_paid/paid/refunded), livro-razão,
+    timeline, notificação e sincronização de inadimplência.
+  - `private.sync_delinquency`: cliente Ativo/Teste ⇄ Inadimplente e assinatura active ⇄ past_due;
+    "Inadimplente" só pode ser atribuído pelo sistema (trigger bloqueia atribuição manual).
+  - `private.mark_overdue` (uma vez por fatura, notificação agregada por empresa),
+    `private.notify_due_soon`, `private.run_daily_billing` + `private.job_runs`; pg_cron
+    `webcash-daily-billing` às 06:05 UTC (03:05 BRT).
+  - Estorno: `finance.approve` + autenticação recente; falha de step-up retorna `{ok:false}` e é auditada.
+  - Views `invoices_overview` (status "Vencido" derivado, dias em atraso, saldo) e
+    `subscriptions_overview` (valor mensal); RPCs `delinquency_report` (faixas) e `finance_summary`.
+  - `apply_gateway_event` (somente `service_role`): localiza a fatura pela referência externa (id da
+    fatura) ou pelo id da cobrança; idempotente por transação; trata pagamento, estorno e processamento.
+- Edge Function `payment-webhook/<provedor>` (sem JWT; autenticidade pela assinatura do provedor) com
+  adaptadores em `supabase/functions/_shared/gateways/`: Asaas (token no header), Stripe (HMAC com
+  tolerância de 5 min), Mercado Pago (manifesto `x-signature` + consulta do pagamento na API) e Efí
+  (parâmetro `hmac` da URL). Sem secrets → 503 "Não configurado". `webhook_events` com
+  `UNIQUE(provider, event_id)`; reentregas só reprocessam eventos que falharam.
+- Frontend: Assinaturas (lista, criação com prévia das próximas cobranças, edição, pausa/retomada,
+  cancelamento com opção de cancelar faturas futuras), Financeiro (KPIs do período, faturas,
+  pagamentos, livro-razão, nova cobrança, lançamento de receita/despesa, "Gerar cobranças agora",
+  painel da fatura com pagamento parcial, encargos, ajuste, cancelamento e estorno com reautenticação),
+  Inadimplência (KPIs, gráfico por faixa com alternância para tabela, lista filtrável). Detalhe do
+  cliente ganhou assinaturas e faturas operáveis.
+- Testes: pgTAP `08_finance` (104 asserções: idempotência, datas, âncora 31, antecedência, término,
+  teste grátis, parciais, estornos com step-up, encargos, vencidos, inadimplência, cancelamentos,
+  isolamento, gateway, rotina diária); Vitest dos adaptadores de gateway (16) e da prévia de cobrança;
+  E2E `04-finance` (6 cenários).
+
 ## Decisões tomadas
 - **Domínios com `text + CHECK`** em vez de enums (evolução sem migrações destrutivas).
 - **Funcionário = `company_memberships`** (sem tabela `employees`). Convites usam o próprio vínculo
@@ -86,7 +124,23 @@
   anual ÷ 12, divididas pelo `interval_count`); trial e pausadas não entram.
 - **Produtos e planos ficam em Clientes → aba "Produtos e planos"** (o menu do CEO definido no escopo
   não tem item próprio); exigem `products.view`.
-- **Status "Inadimplente" não é escolhido manualmente**: será atribuído pelo financeiro (Fase 4).
+- **Status "Inadimplente" é exclusivo do sistema**: atribuído/removido pela rotina de inadimplência
+  (bloqueado no banco para atribuição manual). A marcação ocorre a partir de 1 dia de atraso.
+- **Sem cobrança retroativa**: ao criar ou retomar uma assinatura, o 1º ciclo cobrado é o primeiro a
+  partir de hoje (valores passados entram como fatura avulsa). Ciclos perdidos por falha do job são
+  recuperados.
+- **Encargos de atraso** (multa % + juros % ao mês pro rata dia) são calculados uma única vez, no primeiro
+  recebimento após o vencimento, sobre o principal em aberto, e ficam congelados na fatura; podem ser
+  dispensados no recebimento (registro no livro-razão).
+- **Cancelar fatura só sem pagamentos**; com pagamentos, o caminho é o estorno (novo lançamento).
+- **Cancelamento de assinatura** mantém faturas vencidas e do dia como dívida; opcionalmente cancela as
+  de vencimento futuro sem pagamento.
+- **Troca de frequência** só pela troca de plano (aplica-se do próximo ciclo; a âncora é mantida).
+- **Webhooks**: a criação de cobranças no provedor não foi implementada (exige credenciais reais);
+  quem emitir a cobrança deve enviar o id da fatura WebCash como referência externa (`externalReference`
+  no Asaas, `metadata.invoice_id` na Stripe, `external_reference` no Mercado Pago, `txid` = id sem
+  hífens na Efí). Por minimização (LGPD), `webhook_events.payload` guarda o evento normalizado, sem
+  dados pessoais do pagador. Excedente pago via gateway é registrado como encargo.
 - **Timeline imutável**: só notas e interações podem ser inseridas pela API, sempre em nome do próprio
   usuário; eventos de sistema vêm de triggers.
 - Logotipos: bucket público somente leitura; escrita só CEO; SVG bloqueado (risco de script).
@@ -99,3 +153,9 @@
 - [ ] SMTP próprio no Auth (o SMTP padrão do Supabase tem limite baixo de envio).
 - [ ] Executar `supabase/bootstrap/create_ceo.sql` (papel postgres) para o primeiro CEO.
 - [ ] Variáveis do frontend: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+- [ ] Gateways (opcional, por provedor): `supabase secrets set ASAAS_WEBHOOK_TOKEN=...`,
+      `STRIPE_WEBHOOK_SECRET=...`, `MERCADOPAGO_WEBHOOK_SECRET=...` + `MERCADOPAGO_ACCESS_TOKEN=...`,
+      `EFI_WEBHOOK_TOKEN=...`; cadastrar no painel do provedor a URL
+      `https://<projeto>.supabase.co/functions/v1/payment-webhook/<asaas|stripe|mercadopago|efi>`
+      (Efí: acrescentar `?hmac=<EFI_WEBHOOK_TOKEN>&ignorar=`). Deploy: `supabase functions deploy payment-webhook --no-verify-jwt`.
+- [ ] Confirmar que a extensão pg_cron está ativa no projeto (o job `webcash-daily-billing` é criado pela migration).
