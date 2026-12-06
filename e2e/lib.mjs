@@ -57,7 +57,7 @@ export async function freshTotp(secret) {
 export async function startApp() {
   const proc = spawn('npx', ['vite', '--port', String(APP_PORT), '--strictPort'], {
     env: { ...process.env, VITE_SUPABASE_URL: API_URL, VITE_SUPABASE_ANON_KEY: ANON_KEY },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: 'ignore',
   })
   for (let i = 0; i < 60; i++) {
     try {

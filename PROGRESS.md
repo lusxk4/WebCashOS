@@ -1,6 +1,7 @@
 # PROGRESS — WebCash OS
 
-Última atualização: Fase 5 concluída. Próximo passo: Fase 6 (revisão de segurança, cabeçalhos, README e validação final).
+Última atualização: Fase 6 concluída — todas as fases entregues. Pendências restantes: apenas as
+configurações externas de produção e os itens listados em "Não implementado nesta versão".
 
 ## Status das fases
 
@@ -11,7 +12,7 @@
 | 3 — CRM | ✅ Concluída | Clientes, linha do tempo, notas/interações, produtos e planos |
 | 4 — Financeiro | ✅ Concluída | Assinaturas, faturas, pagamentos/estornos, livro-razão, cobrança diária, inadimplência, webhooks |
 | 5 — Gestão avançada | ✅ Concluída | Relatórios + exportação no servidor, notificações, auditoria, integrações, configurações, LGPD, retenção |
-| 6 — Segurança e validação final | ⏳ Pendente | |
+| 6 — Segurança e validação final | ✅ Concluída | Revisão de RLS/privilégios, CSP e cabeçalhos, segredos, code splitting, README, suíte completa verde |
 
 ## Fase 1 — entregue
 - `docs/ARCHITECTURE.md`: ER (Mermaid), matriz de permissões, RLS, auth/MFA, cobranças, webhooks.
@@ -145,6 +146,41 @@
   exportação (9), E2E `05-admin` (8 cenários: exportações e bloqueios no servidor, escopo das
   notificações em tempo real, auditoria, integrações, configurações com senha especial, LGPD, celular).
 
+## Fase 6 — entregue
+- Revisão de segurança do banco (automatizada em `supabase/tests/10_security.test.sql`):
+  - **Corrigido:** `system_settings` ainda concedia INSERT/UPDATE ao `authenticated` (RLS limitava ao
+    CEO), o que permitiria ao CEO alterar políticas de segurança/retenção pela API sem passar pela RPC
+    (validação, senha especial, MFA e auditoria). Privilégios revogados
+    (`20261206000100_security_hardening.sql`).
+  - Invariantes testadas: sem escrita direta em financeiro/auditoria/webhooks/integrações/configurações;
+    linha do tempo imutável; views com `security_invoker`; rotinas internas (`notify`, `audit_event`,
+    jobs, step-up, `apply_gateway_event_core`, bootstrap) não executáveis por usuários; eventos de
+    gateway só pelo `service_role`; nenhuma RPC `SECURITY DEFINER` aberta ao pseudo-papel `public`;
+    bucket de logotipos restrito (2 MB, sem SVG); comportamento: o CEO não altera política por UPDATE
+    direto nem apaga auditoria.
+  - `supabase db lint` (plpgsql_check): sem erros; três funções marcadas IMMUTABLE usando expressões
+    STABLE passaram a STABLE (nenhuma é usada em índice).
+- Frontend:
+  - Cabeçalhos de segurança com fonte única (`deploy/security-headers.mjs`) gerando `public/_headers`,
+    `public/_redirects` e `vercel.json` (`npm run headers`) e aplicados no `vite preview`: CSP sem
+    `unsafe-inline` em scripts e sem `eval`, `frame-ancestors 'none'`, HSTS, `X-Frame-Options`,
+    `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP e cache imutável dos assets.
+  - Script de tema movido para `public/theme-init.js` (sem script inline); zod em modo `jitless`
+    (o JIT testa `new Function`, bloqueado pela CSP) carregado antes de qualquer schema.
+  - Code splitting dos vendors (react, forms, data, radix, supabase, charts): nenhum chunk > 500 kB;
+    gráficos só carregam nas páginas que os usam.
+- Edge Functions: `export-report` não repassa mais mensagens de erros inesperados do banco
+  (resposta genérica + log). `supabase/functions/.env.example` alinhado aos secrets realmente lidos.
+- Segredos: varredura do repositório e do bundle de produção sem achados (as únicas chaves versionadas
+  são as chaves de demonstração públicas do Supabase local, usadas só pelo E2E).
+- README com instalação, variáveis, testes, deploy (Supabase + frontend com cabeçalhos) e checklist.
+- Testes: Vitest dos cabeçalhos (sincronia dos arquivos gerados, diretivas obrigatórias, `index.html`
+  sem script inline) e E2E `06-security-headers` (build de produção servido com os cabeçalhos; login
+  com MFA e navegação sem nenhuma violação de CSP). Correção de robustez no E2E: o build do teste é
+  gerado fora da pasta observada pelo servidor de desenvolvimento.
+- **Validação final** (após `supabase db reset` do zero): typecheck ✅ · Vitest 78/78 ✅ · pgTAP 481/481 ✅
+  · E2E 35/35 (specs 01–06) ✅ · `npm run build` sem avisos ✅.
+
 ## Decisões tomadas
 - **Domínios com `text + CHECK`** em vez de enums (evolução sem migrações destrutivas).
 - **Funcionário = `company_memberships`** (sem tabela `employees`). Convites usam o próprio vínculo
@@ -197,6 +233,10 @@
   com o nome "Titular anonimizado" e a dívida continua visível na inadimplência.
 - **E-mail e WhatsApp não implementados**: aparecem como "Não configurado" e não podem ser ativados
   (constraint no banco). As notificações funcionam na central interna em tempo real.
+- **CSP permite `style-src 'unsafe-inline'`**: Radix UI e Recharts posicionam elementos com atributos
+  `style`; scripts continuam restritos a `'self'`.
+- **CSP padrão libera `*.supabase.co`**; para restringir ao projeto, regenerar com
+  `npm run headers -- --supabase-origin=https://<ref>.supabase.co`.
 - Logotipos: bucket público somente leitura; escrita só CEO; SVG bloqueado (risco de script).
 
 ## Configurações externas pendentes (produção)
@@ -214,8 +254,10 @@
       (Efí: acrescentar `?hmac=<EFI_WEBHOOK_TOKEN>&ignorar=`). Deploy: `supabase functions deploy payment-webhook --no-verify-jwt`.
 - [ ] Confirmar que a extensão pg_cron está ativa no projeto (os jobs `webcash-daily-billing` e
       `webcash-retention` são criados pelas migrations; a tela Configurações → Retenção mostra a última execução).
-- [ ] Deploy das demais Edge Functions: `supabase functions deploy export-report integration-status`
+- [ ] Deploy das demais Edge Functions: `supabase functions deploy invite-employee export-report integration-status`
       (com verificação de JWT, padrão).
+- [ ] Publicar o frontend em host que aplique `public/_headers` (Netlify/Cloudflare Pages) ou `vercel.json`;
+      em outro servidor, replicar os cabeçalhos. Checklist completo no README.
 
 ## Não implementado nesta versão (explícito)
 - **Envio de notificações por e-mail e WhatsApp**: falta integrar um provedor. Secrets previstos:

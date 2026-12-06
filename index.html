@@ -7,14 +7,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>WebCash OS</title>
-    <script>
-      // Aplica o tema antes da renderização para evitar "flash" (preferência persistida por usuário).
-      try {
-        var t = localStorage.getItem('webcash-theme') || 'system';
-        var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark) document.documentElement.classList.add('dark');
-      } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

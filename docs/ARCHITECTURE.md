@@ -462,7 +462,15 @@ src/
   permissões por empresa. O menu é montado a partir das permissões.
 - **Escopo de empresa**: seletor no topo (CEO vê "Todas as empresas"). Apenas filtro de
   conveniência — o banco continua decidindo o que pode ser lido.
-- Tema claro/escuro persistido em `profiles.theme` (com cache local para evitar *flash*).
+- Tema claro/escuro persistido em `profiles.theme` (com cache local para evitar *flash*, aplicado por
+  `public/theme-init.js` antes da renderização).
+- **Cabeçalhos de segurança**: fonte única em `deploy/security-headers.mjs` (CSP com `script-src
+  'self'`, sem `eval`; `connect-src` limitado à API e ao Realtime do Supabase; `frame-ancestors
+  'none'`; HSTS; `X-Frame-Options: DENY`; `nosniff`; `Referrer-Policy`; `Permissions-Policy`).
+  Gera `public/_headers`/`vercel.json` (`npm run headers`) e é aplicada pelo `vite preview`. O zod roda
+  em modo `jitless` para não depender de `new Function`.
+- **Code splitting**: páginas com `React.lazy`; vendors separados (react, forms, data, radix,
+  supabase, charts).
 
 ---
 

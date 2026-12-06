@@ -63,8 +63,15 @@ Deno.serve(async (req) => {
       p_filters: body.filters, p_export: true, p_format: body.format,
     })
     if (error) {
-      const status = error.code === '42501' ? 403 : error.code === '28000' ? 401 : error.code === 'P0001' ? 429 : 400
-      throw new HttpError(status, error.code ?? 'report_error', error.message)
+      // Só os códigos lançados pelas nossas funções trazem mensagens próprias (PT-BR, sem detalhes
+      // internos); qualquer outro erro do banco vira uma resposta genérica.
+      const known: Record<string, number> = { '42501': 403, '28000': 401, P0001: 429, '22023': 400, P0002: 404 }
+      const status = known[error.code ?? '']
+      if (!status) {
+        console.error('[export-report] erro inesperado', error.code, error.message)
+        throw new HttpError(500, 'report_error', 'Não foi possível gerar o relatório. Tente novamente.')
+      }
+      throw new HttpError(status, error.code, error.message)
     }
     const report = data as ReportPayload
 
