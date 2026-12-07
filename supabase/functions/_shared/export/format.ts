@@ -115,7 +115,7 @@ export function scopeLabel(r: ReportPayload): string {
 
 /** Nome de arquivo seguro: webcash-faturamento-por-empresa-2026-03-07.csv */
 export function exportFileName(r: ReportPayload, ext: string): string {
-  const slug = r.title.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const slug = r.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(r.generated_at))
   return `webcash-${slug || r.key}-${date}.${ext}`
 }

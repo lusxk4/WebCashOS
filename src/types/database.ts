@@ -309,6 +309,89 @@ export type Database = {
           },
         ];
       };
+      connected_systems: {
+        Row: {
+          base_url: string;
+          capabilities: NonNullable<Json>;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          last_command_at: string | null;
+          last_error: string | null;
+          last_event_at: string | null;
+          last_sync_at: string | null;
+          name: string;
+          product_id: string | null;
+          secret_hint: string | null;
+          secret_id: string | null;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          base_url: string;
+          capabilities?: NonNullable<Json>;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          last_command_at?: string | null;
+          last_error?: string | null;
+          last_event_at?: string | null;
+          last_sync_at?: string | null;
+          name: string;
+          product_id?: string | null;
+          secret_hint?: string | null;
+          secret_id?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          base_url?: string;
+          capabilities?: NonNullable<Json>;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          last_command_at?: string | null;
+          last_error?: string | null;
+          last_event_at?: string | null;
+          last_sync_at?: string | null;
+          name?: string;
+          product_id?: string | null;
+          secret_hint?: string | null;
+          secret_id?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "connected_systems_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: true;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "connected_systems_company_id_product_id_fkey";
+            columns: ["company_id", "product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "connected_systems_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       customer_events: {
         Row: {
           actor_id: string | null;
@@ -605,6 +688,141 @@ export type Database = {
           },
         ];
       };
+      external_accounts: {
+        Row: {
+          account_created_at: string | null;
+          auto_debit: NonNullable<Json>;
+          billing: NonNullable<Json>;
+          business_name: string | null;
+          cancel_requested_at: string | null;
+          company_id: string;
+          courtesy: boolean;
+          created_at: string;
+          customer_id: string;
+          data: NonNullable<Json>;
+          due_day: number | null;
+          email: string | null;
+          external_id: string;
+          external_status: string | null;
+          free_months: number;
+          id: string;
+          last_access_at: string | null;
+          next_due_date: string | null;
+          plan_code: string | null;
+          plan_name: string | null;
+          plan_price: number | null;
+          referral: NonNullable<Json>;
+          signed_term_at: string | null;
+          status: string;
+          suspended_at: string | null;
+          synced_at: string;
+          system_id: string;
+          team_members: number | null;
+          team: Json;
+          term_version: string | null;
+          trial_ends_on: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_created_at?: string | null;
+          auto_debit?: NonNullable<Json>;
+          billing?: NonNullable<Json>;
+          business_name?: string | null;
+          cancel_requested_at?: string | null;
+          company_id: string;
+          courtesy?: boolean;
+          created_at?: string;
+          customer_id: string;
+          data?: NonNullable<Json>;
+          due_day?: number | null;
+          email?: string | null;
+          external_id: string;
+          external_status?: string | null;
+          free_months?: number;
+          id?: string;
+          last_access_at?: string | null;
+          next_due_date?: string | null;
+          plan_code?: string | null;
+          plan_name?: string | null;
+          plan_price?: number | null;
+          referral?: NonNullable<Json>;
+          signed_term_at?: string | null;
+          status: string;
+          suspended_at?: string | null;
+          synced_at?: string;
+          system_id: string;
+          team_members?: number | null;
+          team?: Json;
+          term_version?: string | null;
+          trial_ends_on?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          account_created_at?: string | null;
+          auto_debit?: NonNullable<Json>;
+          billing?: NonNullable<Json>;
+          business_name?: string | null;
+          cancel_requested_at?: string | null;
+          company_id?: string;
+          courtesy?: boolean;
+          created_at?: string;
+          customer_id?: string;
+          data?: NonNullable<Json>;
+          due_day?: number | null;
+          email?: string | null;
+          external_id?: string;
+          external_status?: string | null;
+          free_months?: number;
+          id?: string;
+          last_access_at?: string | null;
+          next_due_date?: string | null;
+          plan_code?: string | null;
+          plan_name?: string | null;
+          plan_price?: number | null;
+          referral?: NonNullable<Json>;
+          signed_term_at?: string | null;
+          status?: string;
+          suspended_at?: string | null;
+          synced_at?: string;
+          system_id?: string;
+          team_members?: number | null;
+          team?: Json;
+          term_version?: string | null;
+          trial_ends_on?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "external_accounts_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "external_accounts_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers_overview";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "external_accounts_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "external_accounts_company_id_system_id_fkey";
+            columns: ["company_id", "system_id"];
+            isOneToOne: false;
+            referencedRelation: "connected_systems";
+            referencedColumns: ["company_id", "id"];
+          },
+        ];
+      };
       financial_transactions: {
         Row: {
           actor_id: string | null;
@@ -782,6 +1000,8 @@ export type Database = {
           description: string;
           discount: number;
           due_date: string;
+          external_ref: string | null;
+          external_system_id: string | null;
           fine: number;
           gateway_charge_id: string | null;
           gateway_payment_url: string | null;
@@ -814,6 +1034,8 @@ export type Database = {
           description: string;
           discount?: number;
           due_date: string;
+          external_ref?: string | null;
+          external_system_id?: string | null;
           fine?: number;
           gateway_charge_id?: string | null;
           gateway_payment_url?: string | null;
@@ -845,6 +1067,8 @@ export type Database = {
           description?: string;
           discount?: number;
           due_date?: string;
+          external_ref?: string | null;
+          external_system_id?: string | null;
           fine?: number;
           gateway_charge_id?: string | null;
           gateway_payment_url?: string | null;
@@ -912,6 +1136,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoices_external_fk";
+            columns: ["company_id", "external_system_id"];
+            isOneToOne: false;
+            referencedRelation: "connected_systems";
+            referencedColumns: ["company_id", "id"];
           },
         ];
       };
@@ -1022,6 +1253,8 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           customer_id: string;
+          external_ref: string | null;
+          external_system_id: string | null;
           gateway_provider: string | null;
           gateway_transaction_id: string | null;
           id: string;
@@ -1041,6 +1274,8 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           customer_id: string;
+          external_ref?: string | null;
+          external_system_id?: string | null;
           gateway_provider?: string | null;
           gateway_transaction_id?: string | null;
           id?: string;
@@ -1059,6 +1294,8 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           customer_id?: string;
+          external_ref?: string | null;
+          external_system_id?: string | null;
           gateway_provider?: string | null;
           gateway_transaction_id?: string | null;
           id?: string;
@@ -1113,6 +1350,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payments_external_fk";
+            columns: ["company_id", "external_system_id"];
+            isOneToOne: false;
+            referencedRelation: "connected_systems";
+            referencedColumns: ["company_id", "id"];
           },
           {
             foreignKeyName: "payments_refunded_payment_id_fkey";
@@ -1437,6 +1681,8 @@ export type Database = {
           customer_id: string;
           description: string | null;
           end_date: string | null;
+          external_ref: string | null;
+          external_system_id: string | null;
           gateway_provider: string | null;
           gateway_subscription_id: string | null;
           id: string;
@@ -1464,6 +1710,8 @@ export type Database = {
           customer_id: string;
           description?: string | null;
           end_date?: string | null;
+          external_ref?: string | null;
+          external_system_id?: string | null;
           gateway_provider?: string | null;
           gateway_subscription_id?: string | null;
           id?: string;
@@ -1490,6 +1738,8 @@ export type Database = {
           customer_id?: string;
           description?: string | null;
           end_date?: string | null;
+          external_ref?: string | null;
+          external_system_id?: string | null;
           gateway_provider?: string | null;
           gateway_subscription_id?: string | null;
           id?: string;
@@ -1546,6 +1796,171 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "subscriptions_external_fk";
+            columns: ["company_id", "external_system_id"];
+            isOneToOne: false;
+            referencedRelation: "connected_systems";
+            referencedColumns: ["company_id", "id"];
+          },
+        ];
+      };
+      system_commands: {
+        Row: {
+          action: string;
+          attempts: number;
+          company_id: string;
+          completed_at: string | null;
+          created_at: string;
+          customer_id: string | null;
+          error: string | null;
+          external_id: string | null;
+          http_status: number | null;
+          id: string;
+          payload: NonNullable<Json>;
+          requested_by: string | null;
+          result: Json | null;
+          retryable: boolean;
+          sent_at: string | null;
+          status: string;
+          system_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          attempts?: number;
+          company_id: string;
+          completed_at?: string | null;
+          created_at?: string;
+          customer_id?: string | null;
+          error?: string | null;
+          external_id?: string | null;
+          http_status?: number | null;
+          id?: string;
+          payload?: NonNullable<Json>;
+          requested_by?: string | null;
+          result?: Json | null;
+          retryable?: boolean;
+          sent_at?: string | null;
+          status?: string;
+          system_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          action?: string;
+          attempts?: number;
+          company_id?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          customer_id?: string | null;
+          error?: string | null;
+          external_id?: string | null;
+          http_status?: number | null;
+          id?: string;
+          payload?: NonNullable<Json>;
+          requested_by?: string | null;
+          result?: Json | null;
+          retryable?: boolean;
+          sent_at?: string | null;
+          status?: string;
+          system_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "system_commands_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "system_commands_company_id_customer_id_fkey";
+            columns: ["company_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers_overview";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "system_commands_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "system_commands_company_id_system_id_fkey";
+            columns: ["company_id", "system_id"];
+            isOneToOne: false;
+            referencedRelation: "connected_systems";
+            referencedColumns: ["company_id", "id"];
+          },
+          {
+            foreignKeyName: "system_commands_requested_by_fkey";
+            columns: ["requested_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      system_events: {
+        Row: {
+          attempts: number;
+          company_id: string;
+          error: string | null;
+          event_id: string;
+          event_type: string;
+          external_id: string | null;
+          id: string;
+          processed_at: string | null;
+          received_at: string;
+          status: string;
+          system_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          company_id: string;
+          error?: string | null;
+          event_id: string;
+          event_type: string;
+          external_id?: string | null;
+          id?: string;
+          processed_at?: string | null;
+          received_at?: string;
+          status?: string;
+          system_id: string;
+        };
+        Update: {
+          attempts?: number;
+          company_id?: string;
+          error?: string | null;
+          event_id?: string;
+          event_type?: string;
+          external_id?: string | null;
+          id?: string;
+          processed_at?: string | null;
+          received_at?: string;
+          status?: string;
+          system_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "system_events_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "system_events_company_id_system_id_fkey";
+            columns: ["company_id", "system_id"];
+            isOneToOne: false;
+            referencedRelation: "connected_systems";
+            referencedColumns: ["company_id", "id"];
           },
         ];
       };
@@ -1938,6 +2353,21 @@ export type Database = {
           user_id: string;
         }[];
       };
+      complete_system_command: {
+        Args: {
+          p_command_id: string;
+          p_error?: string;
+          p_http_status?: number;
+          p_ok: boolean;
+          p_result?: Json;
+          p_retryable?: boolean;
+        };
+        Returns: Json;
+      };
+      create_connected_system: {
+        Args: { p_base_url: string; p_company_id: string; p_name: string };
+        Returns: Json;
+      };
       create_invoice: {
         Args: {
           p_amount: number;
@@ -2035,6 +2465,10 @@ export type Database = {
         Returns: Json;
       };
       get_my_context: { Args: Record<PropertyKey, never>; Returns: Json };
+      ingest_system_event: {
+        Args: { p_event_id: string; p_event_type: string; p_payload: Json; p_system_id: string };
+        Returns: Json;
+      };
       invite_member: {
         Args: {
           p_company_id: string;
@@ -2097,9 +2531,21 @@ export type Database = {
         Returns: Json;
       };
       reprocess_webhook_event: { Args: { p_event_id: string }; Returns: Json };
+      request_system_command: {
+        Args: {
+          p_action: string;
+          p_confirm?: string;
+          p_customer_id?: string;
+          p_payload?: Json;
+          p_system_id: string;
+        };
+        Returns: Json;
+      };
       restore_company: { Args: { p_company_id: string }; Returns: Json };
       restore_customer: { Args: { p_customer_id: string }; Returns: undefined };
       resume_subscription: { Args: { p_subscription_id: string }; Returns: undefined };
+      retry_system_command: { Args: { p_command_id: string }; Returns: Json };
+      rotate_connected_system_secret: { Args: { p_system_id: string }; Returns: Json };
       run_billing_for_company: { Args: { p_company_id: string }; Returns: Json };
       save_integration: {
         Args: { p_company_id: string; p_config?: Json; p_enabled: boolean; p_provider: string };
@@ -2123,6 +2569,7 @@ export type Database = {
         Args: { p_membership_id: string; p_status: string };
         Returns: undefined;
       };
+      system_command_begin: { Args: { p_command_id: string; p_user_id: string }; Returns: Json };
       system_jobs_status: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2132,7 +2579,12 @@ export type Database = {
           result: Json;
         }[];
       };
+      system_webhook_secret: { Args: { p_system_id: string }; Returns: Json };
       touch_last_access: { Args: Record<PropertyKey, never>; Returns: undefined };
+      update_connected_system: {
+        Args: { p_base_url?: string; p_enabled?: boolean; p_name?: string; p_system_id: string };
+        Returns: Json;
+      };
       update_member: {
         Args: {
           p_department_id?: string;

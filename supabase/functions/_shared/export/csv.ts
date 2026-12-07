@@ -41,6 +41,6 @@ export function toCsv(r: ReportPayload): Uint8Array {
     lines.push('')
     lines.push(quote(`Exibindo ${r.rows.length} de ${r.total_rows} registros (limite por exportação). Refine os filtros para exportar o restante.`))
   }
-  const text = '﻿' + lines.join('\r\n') + '\r\n'
+  const text = '\ufeff' + lines.join('\r\n') + '\r\n'
   return new TextEncoder().encode(text)
 }

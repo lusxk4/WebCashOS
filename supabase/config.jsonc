@@ -457,7 +457,8 @@
   // Edge Functions chamadas por terceiros (gateways) não enviam JWT do Supabase:
   // a autenticidade é verificada pela assinatura de cada provedor.
   "functions": {
-    "payment-webhook": { "verify_jwt": false }
+    "payment-webhook": { "verify_jwt": false },
+    "system-webhook": { "verify_jwt": false }
   },
 
   "edge_runtime": {

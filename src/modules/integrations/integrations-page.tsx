@@ -17,6 +17,7 @@ import { Switch } from '@/components/ui/switch'
 import { getErrorMessage } from '@/lib/errors'
 import { formatDateTime, formatRelative } from '@/lib/format'
 import { functionsUrl, supabase } from '@/lib/supabase'
+import { ConnectedSystemsSection } from '@/modules/systems/connected-systems-section'
 
 type Provider = 'asaas' | 'stripe' | 'mercadopago' | 'efi'
 interface SecretStatus { label: string; configured: boolean; required_secrets: string[]; missing_secrets: string[]; implemented?: boolean }
@@ -104,6 +105,8 @@ export function IntegrationsPage() {
           Esta tela mostra apenas se cada secret existe. Sem secrets, a integração aparece como <strong className="text-foreground">Não configurada</strong> e o registro manual de pagamentos continua disponível.</span>
         </p>
       </div>
+
+      <ConnectedSystemsSection companyId={companyId} companyName={currentCompany?.name} />
 
       <h2 className="mb-3 text-sm font-semibold">Gateways de pagamento</h2>
       <div className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">

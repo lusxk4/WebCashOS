@@ -1,3 +1,4 @@
+import { isSessionError, recoverSession } from '@/app/query-client'
 import type { ReactNode } from 'react'
 import { AlertTriangle, Inbox, Lock, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -38,7 +39,14 @@ export function ErrorState({ error, onRetry, className }: { error: unknown; onRe
         <p className="mx-auto max-w-sm text-sm text-muted-foreground">{getErrorMessage(error)}</p>
       </div>
       {onRetry && !denied && (
-        <Button variant="outline" size="sm" onClick={onRetry}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            if (isSessionError(error)) void recoverSession().then((ok) => ok && onRetry())
+            else onRetry()
+          }}
+        >
           <RefreshCw /> Tentar novamente
         </Button>
       )}

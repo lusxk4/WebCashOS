@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  Archive, ArchiveRestore, ArrowLeft, CalendarDays, CircleDollarSign, FileText, Mail, MessageSquare, Pause, Pencil, Phone, PhoneCall,
+  Archive, ArchiveRestore, ArrowLeft, Link2, CalendarDays, CircleDollarSign, FileText, Mail, MessageSquare, Pause, Pencil, Phone, PhoneCall,
   Play, Plus, Repeat, RefreshCw, ShieldOff, Sparkles, UserCheck, UserPlus, type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -25,6 +25,9 @@ import { todaySP } from '@/lib/dates'
 import { formatCurrency, formatDate, formatDateTime, formatDocument, formatPhone } from '@/lib/format'
 import { InvoiceSheet, NewInvoiceDialog } from '@/modules/finance/invoice-dialogs'
 import { SubscriptionsTable } from '@/modules/finance/subscriptions-page'
+import { CreateSystemAccountDialog } from '@/modules/systems/account-dialogs'
+import { useConnectedSystems, useExternalAccount } from '@/modules/systems/api'
+import { ExternalAccountCard } from '@/modules/systems/external-account-card'
 import { CustomerFormDialog } from './customer-form-dialog'
 import {
   useAddCustomerNote, useCustomer, useCustomerArchive, useCustomerEvents, useCustomerFull, useCustomerInvoices,
@@ -45,6 +48,9 @@ export function CustomerDetailPage() {
   const [editOpen, setEditOpen] = useState(false)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const archive = useCustomerArchive()
+  const [accountOpen, setAccountOpen] = useState(false)
+  const externalAccount = useExternalAccount(id)
+  const systems = useConnectedSystems(overview.data?.company_id ?? undefined)
 
   if (overview.isLoading) return <div className="space-y-4"><Skeleton className="h-16 w-80" /><Skeleton className="h-72" /></div>
   if (overview.error) return <ErrorState error={overview.error} onRetry={() => overview.refetch()} />
@@ -58,6 +64,9 @@ export function CustomerDetailPage() {
   const canArchive = can('customers.delete', companyId) && !c.anonymized_at
   const canSubs = can('subscriptions.view', companyId)
   const canFinance = can('finance.view', companyId)
+  const linked = !!externalAccount.data
+  const canCreateAccount = !linked && !externalAccount.isLoading && !c.anonymized_at && !c.deleted_at
+    && (systems.data ?? []).some((s) => s.status !== 'disabled' && can('customers.create', s.company_id))
 
   return (
     <div className="animate-fade-in space-y-6">
@@ -74,6 +83,7 @@ export function CustomerDetailPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
+            {canCreateAccount && <Button variant="outline" onClick={() => setAccountOpen(true)}><Link2 /> Criar acesso ao {systems.data?.[0]?.name}</Button>}
             {canEdit && <Button variant="outline" onClick={() => setEditOpen(true)} disabled={!full.data}><Pencil /> Editar</Button>}
             {canArchive && (
               <Button variant="outline" onClick={() => setArchiveOpen(true)}>{c.deleted_at ? <><ArchiveRestore /> Restaurar</> : <><Archive /> Arquivar</>}</Button>
@@ -81,6 +91,8 @@ export function CustomerDetailPage() {
           </div>
         </div>
       </div>
+
+      {linked && <ExternalAccountCard customerId={c.id!} companyId={companyId} customerName={c.full_name ?? ''} readOnly={!!c.anonymized_at} />}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-1">
@@ -119,6 +131,8 @@ export function CustomerDetailPage() {
         </div>
       </div>
 
+      <CreateSystemAccountDialog open={accountOpen} onOpenChange={setAccountOpen} companyId={companyId}
+        customer={{ id: c.id!, full_name: c.full_name ?? '', email: c.email, phone: c.phone, document: c.document }} />
       <CustomerFormDialog open={editOpen} onOpenChange={setEditOpen} customer={full.data} defaultCompanyId={companyId}
         onSaved={() => { void overview.refetch(); void full.refetch() }} />
       <ConfirmDialog
