@@ -79,8 +79,33 @@ export interface ExternalAccount {
   auto_debit: { status?: string; brand?: string; last4?: string; next_at?: string }
   referral: { code?: string; referred_by?: string; referrals_count?: number }
   team_members: number | null
+  team: TeamMember[]
   billing: Record<string, unknown>
   synced_at: string
+}
+
+/** Login de funcionário de uma conta (ex.: profissional da equipe numa conta MAX do BookWeb). */
+export interface TeamMember {
+  external_id?: string
+  name?: string
+  email?: string
+  phone?: string
+  role?: string
+  status?: 'active' | 'invited' | 'inactive' | 'removed'
+  branch?: string
+  branches?: string[]
+  invited_at?: string
+  first_access_at?: string
+  last_access_at?: string
+  deactivated_at?: string
+  created_at?: string
+}
+
+export const TEAM_STATUS: Record<NonNullable<TeamMember['status']>, { label: string; variant: 'success' | 'info' | 'secondary' | 'outline' }> = {
+  active: { label: 'Ativo', variant: 'success' },
+  invited: { label: 'Convite pendente', variant: 'info' },
+  inactive: { label: 'Sem acesso', variant: 'secondary' },
+  removed: { label: 'Removido', variant: 'outline' },
 }
 
 export interface SystemCommand {

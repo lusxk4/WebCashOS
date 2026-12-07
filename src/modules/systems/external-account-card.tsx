@@ -30,7 +30,7 @@ import { supabase } from '@/lib/supabase'
 import { PasswordRevealDialog } from './account-dialogs'
 import {
   ACCOUNT_STATUS, ACTION_LABELS, planLabel, retryCommand, runSystemCommand, useConnectedSystems, useExternalAccount, useInvalidateSystems,
-  useSystemCommands, type ConnectedSystem, type ExternalAccount, type SystemAction,
+  useSystemCommands, TEAM_STATUS, type ConnectedSystem, type ExternalAccount, type SystemAction, type TeamMember,
 } from './api'
 
 type Dialogs = SystemAction | null
@@ -176,7 +176,7 @@ function AccountDetails({ account, system, customerId, customerName, readOnly, c
           <Field icon={CalendarDays} label="Último acesso" value={account.last_access_at ? formatDateTime(account.last_access_at) : null} />
           {account.suspended_at && <Field icon={Ban} label="Suspensa em" value={formatDate(account.suspended_at)} />}
           {account.cancel_requested_at && <Field icon={Ban} label="Cancelamento pedido em" value={formatDate(account.cancel_requested_at)} />}
-          {account.team_members !== null && <Field icon={Users} label="Equipe" value={`${account.team_members} membro(s)`} />}
+          {account.team_members !== null && !account.team?.length && <Field icon={Users} label="Equipe" value={`${account.team_members} membro(s)`} />}
           {(account.referral?.code || account.referral?.referred_by) && (
             <Field icon={Gift} label="Indicação" value={account.referral.code ? `Código ${account.referral.code}` : null}
               extra={[account.referral.referred_by ? `indicado por ${account.referral.referred_by}` : '', account.referral.referrals_count ? `${account.referral.referrals_count} indicação(ões)` : ''].filter(Boolean).join(' · ') || undefined} />
@@ -193,6 +193,8 @@ function AccountDetails({ account, system, customerId, customerName, readOnly, c
             </div>
           </div>
         )}
+
+        <TeamSection team={account.team ?? []} count={account.team_members} systemName={system.name} />
 
         <div>
           <p className="mb-2 text-sm font-medium">Cobranças no {system.name}</p>
@@ -245,6 +247,77 @@ function AccountDetails({ account, system, customerId, customerName, readOnly, c
         }} />
       <PasswordRevealDialog password={password} email={account.email} systemName={system.name} onClose={() => setPassword(null)} />
     </Card>
+  )
+}
+
+/** Funcionários com login próprio na conta (ex.: profissionais de uma conta MAX). */
+function TeamSection({ team, count, systemName }: { team: TeamMember[]; count: number | null; systemName: string }) {
+  const [showRemoved, setShowRemoved] = useState(false)
+  const removed = team.filter((m) => m.status === 'removed').length
+  const visible = showRemoved ? team : team.filter((m) => m.status !== 'removed')
+  if (!team.length && !count) return null
+  return (
+    <div data-testid="external-team">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-sm font-medium">
+          <Users className="size-4 text-muted-foreground" /> Equipe no {systemName}
+          <Badge variant="secondary">{team.length ? team.length - removed : count}</Badge>
+        </p>
+        {removed > 0 && (
+          <Button variant="ghost" size="sm" onClick={() => setShowRemoved((v) => !v)}>
+            {showRemoved ? 'Ocultar removidos' : `Mostrar removidos (${removed})`}
+          </Button>
+        )}
+      </div>
+      {!team.length ? (
+        <p className="text-sm text-muted-foreground">A lista de funcionários chega na próxima sincronização desta conta.</p>
+      ) : !visible.length ? (
+        <p className="text-sm text-muted-foreground">Nenhum funcionário ativo.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Funcionário</TableHead>
+                <TableHead className="hidden md:table-cell">Telefone</TableHead>
+                <TableHead className="hidden lg:table-cell">Filiais</TableHead>
+                <TableHead>Situação</TableHead>
+                <TableHead className="hidden sm:table-cell">Último acesso</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {visible.map((m, idx) => {
+                const st = m.status ? TEAM_STATUS[m.status] : null
+                const branches = m.branches?.length ? m.branches : m.branch ? [m.branch] : []
+                return (
+                  <TableRow key={m.external_id ?? `${m.email}-${idx}`} className={m.status === 'removed' ? 'opacity-60' : undefined}>
+                    <TableCell className="min-w-44">
+                      <p className="font-medium">{m.name || m.email}</p>
+                      {m.name && m.email && <p className="text-xs text-muted-foreground">{m.email}</p>}
+                      {m.role && <p className="text-xs text-muted-foreground">{m.role}</p>}
+                    </TableCell>
+                    <TableCell className="hidden whitespace-nowrap md:table-cell">{m.phone ? formatPhone(m.phone) : '—'}</TableCell>
+                    <TableCell className="hidden max-w-56 lg:table-cell">
+                      {branches.length ? (
+                        <span className="text-sm">{m.branch ?? branches[0]}
+                          {branches.filter((b) => b !== (m.branch ?? branches[0])).length > 0 && (
+                            <span className="text-xs text-muted-foreground"> + {branches.filter((b) => b !== (m.branch ?? branches[0])).join(', ')}</span>
+                          )}
+                        </span>
+                      ) : '—'}
+                    </TableCell>
+                    <TableCell>{st ? <Badge variant={st.variant}>{st.label}</Badge> : '—'}</TableCell>
+                    <TableCell className="hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">
+                      {m.last_access_at ? formatRelative(m.last_access_at) : m.status === 'invited' && m.invited_at ? `Convidado ${formatRelative(m.invited_at)}` : 'Nunca acessou'}
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
   )
 }
 

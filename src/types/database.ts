@@ -718,6 +718,7 @@ export type Database = {
           synced_at: string;
           system_id: string;
           team_members: number | null;
+          team: Json;
           term_version: string | null;
           trial_ends_on: string | null;
           updated_at: string;
@@ -752,6 +753,7 @@ export type Database = {
           synced_at?: string;
           system_id: string;
           team_members?: number | null;
+          team?: Json;
           term_version?: string | null;
           trial_ends_on?: string | null;
           updated_at?: string;
@@ -785,6 +787,7 @@ export type Database = {
           synced_at?: string;
           system_id?: string;
           team_members?: number | null;
+          team?: Json;
           term_version?: string | null;
           trial_ends_on?: string | null;
           updated_at?: string;
